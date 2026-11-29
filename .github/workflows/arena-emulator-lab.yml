@@ -1,0 +1,19 @@
+name: PwnZ Retro Lab synthetic VM checks
+on:
+  pull_request:
+    paths:
+      - 'research/arena-emulator/**'
+      - '.github/workflows/arena-emulator-lab.yml'
+permissions:
+  contents: read
+jobs:
+  vm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/arena-emulator/vm.test.mjs
+      - run: node --check research/arena-emulator/lab.mjs
