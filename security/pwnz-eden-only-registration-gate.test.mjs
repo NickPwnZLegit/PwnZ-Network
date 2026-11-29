@@ -14,9 +14,10 @@ test("new PwnZ member provides both names before Firebase account creation",()=>
 });
 test("existing Eden members create Gamertag under same signed-in UID",()=>{
  assert.match(script,/const uid=state\.user\.uid,handle=/);
- assert.match(script,/tx\.set\(profile,\{uid,handle,handleKey:key/);
- assert.match(script,/tx\.set\(publicProfile,\{uid,handle/);
- assert.match(script,/tx\.set\(ref,\{uid,handle/);
+ const body=script.slice(script.indexOf("async function createPwnzGamertag("),script.indexOf('$("reserve").addEventListener'));
+ assert.match(body,/action:"reserve-pwnz-gamertag",requestedGamertag:handle/);
+ assert.match(body,/getIdToken\(true\)/);
+ assert.doesNotMatch(body,/runTransaction|tx\.set|setDoc\(/);
  assert.match(script,/if\(!state\.user\|\|!state\.db\|\|state\.profile\|\|!state\.gamertagRegistrationReady\|\|!state\.edenActive\)/);
 });
 test("gamertag gate is independent from all social permissions and defaults disabled",()=>{

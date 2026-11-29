@@ -13,3 +13,6 @@ body.pwnz-toolbar-active{padding-bottom:calc(78px + env(safe-area-inset-bottom,0
 #pwnz-site-drawer a[aria-current="page"]{background:#14534c;color:#9bffce}
 #pwnz-drawer-shade{position:fixed;inset:0;z-index:9999;background:rgba(0,8,18,.56)}
 @media(max-width:380px){#pwnz-global-nav{padding-left:4px;padding-right:4px}#pwnz-global-nav a{font-size:9px}#pwnz-global-nav .pwnz-nav-icon{font-size:19px}}
+
+/* Distinct touch destinations and keep controls clear of the fixed toolbar. */
+#pwnz-global-nav{gap:4px;padding-inline:5px}#pwnz-global-nav a{border:1px solid #294e60;background:#0d2536;font-size:clamp(9px,2.3vw,12px);min-width:0;overflow-wrap:normal;white-space:normal;line-height:1.12;min-height:56px}#pwnz-global-nav a[aria-current="page"]{border-color:#8affcd;box-shadow:0 0 0 1px #8affcd55}#pwnz-global-nav .pwnz-nav-icon{font-size:20px}html{scroll-padding-bottom:94px}body.pwnz-toolbar-active{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}

@@ -8,7 +8,8 @@ import { getFirestore, doc, collection, getDoc, getDocs, runTransaction, addDoc,
 const $ = id => document.getElementById(id);
 const escapeHTML = str => String(str ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const EDEN_AGREEMENT_VERSIONS=new Set(['v16-2026.08.27.1','ecosystem-2026.11.18.1']);
-const handlePattern = /^[a-z][a-z0-9_]{2,23}$/;
+const handlePattern = /^[a-z][a-z0-9_]{2,23}$/; // Legacy display and lookup remain valid.
+const newHandleAllowed = h => handlePattern.test(h) && (h.match(/[a-z]/g)||[]).length>=7;
 const edenNamePattern = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]*[A-Za-z0-9])?$/;
 const normalizeEdenName = name => String(name||"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
 const state = {auth:null,db:null,user:null,profile:null,unsubscribe:null,posts:[],following:new Set(),verifiedEden:false,postCount:0,youtubeCount:0,authMode:"register",badgeStatsReady:false,agreementCurrent:false,edenActive:false,edenAgreementExpired:false,edenAgreementExpiryMs:0,renewalSignedOut:false,authAction:"signin",backendReady:false,applicationsReady:false,gamertagRegistrationReady:false,edenRegistrarReady:false,pairedRegistrationReady:false,edenLookup:"unchecked",edenName:"",displayIdentity:"eden"};
@@ -90,6 +91,9 @@ function identityMessage(){
 function renderSession(){
  const signed=Boolean(state.user);
  $("auth-panel").hidden=signed; // Hide ALL signup/sign-in options once authenticated.
+ $("profile-nav").hidden=!signed;
+ if(!signed)selectProfileView("account");
+ else if(location.hash==="#feed"||location.hash==="#identity-display-settings"){selectProfileView(profileViewFromHash());history.replaceState(null,"",location.pathname+location.search);}
  $("renewal-signout-help").hidden=signed||!state.renewalSignedOut;
  $("eden-renewal").hidden=!(signed&&state.edenActive&&!state.verifiedEden);
  $("account-choices").hidden=signed;
@@ -195,10 +199,25 @@ function renderBadges(){
    ?(state.badgeStatsReady?"Cosmetic badges are calculated from actual community activity, not tokens or transferable NFTs.":"Member badge is active. Activity badges will appear after database indexing and verification.")
    :"Create your PwnZ profile to unlock your first badge.";
 }
+let profileView="account";
+function selectProfileView(view){
+ if(!["account","settings","creator","badges","feed"].includes(view))view="account";
+ profileView=view;
+ document.querySelectorAll("[data-profile-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.profileView===view)));
+ document.querySelectorAll("[data-profile-area]").forEach(p=>p.classList.toggle("profile-section-off",p.dataset.profileArea!==view));
+}
+document.querySelectorAll("[data-profile-view]").forEach(b=>b.addEventListener("click",()=>selectProfileView(b.dataset.profileView)));
+function profileViewFromHash(){return location.hash==="#feed"?"feed":location.hash==="#identity-display-settings"?"settings":"account";}
+selectProfileView(profileViewFromHash());
+window.addEventListener("hashchange",()=>{if(state.user)selectProfileView(profileViewFromHash());});
 function chooseAuthMode(mode){
  state.authMode=mode;
  if(mode==="eden")state.authAction="signin";
- document.querySelectorAll("[data-auth-mode]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.authMode===mode)));
+ document.querySelectorAll("[data-auth-mode]").forEach(x=>{const selected=x.dataset.authMode===mode;x.setAttribute("aria-pressed",String(selected));x.querySelector(".choice-state").textContent=selected?"✓ SELECTED":"○ CHOOSE THIS";});
+ $("account-mode-banner").dataset.mode=mode;
+ $("account-mode-label").textContent=mode==="pwnz"?"✓ NEW ACCOUNT · CREATE BOTH NAMES":"✓ EXISTING MEMBER · SIGN IN";
+ $("switch-account-mode").textContent=mode==="pwnz"?"Sign in instead":"New account instead";
+ $("password").autocomplete=mode==="pwnz"?"new-password":"current-password";
  const creating=mode==="pwnz"&&state.authAction==="register";
  const newEden=$("new-eden-name");
  if(newEden)newEden.hidden=!creating;
@@ -225,7 +244,9 @@ document.querySelectorAll("[data-auth-mode]").forEach(x=>x.addEventListener("cli
  // A new member selecting the card must see dual-name registration immediately.
  if(x.dataset.authMode==="pwnz")state.authAction="register";
  chooseAuthMode(x.dataset.authMode);
+ $("account-mode-banner").scrollIntoView({block:"start",behavior:"auto"});
 }));
+$("switch-account-mode").addEventListener("click",()=>{const next=state.authMode==="eden"?"pwnz":"eden";state.authAction=next==="pwnz"?"register":"signin";chooseAuthMode(next);$("account-mode-banner").scrollIntoView({block:"start",behavior:"auto"});});
 async function refreshExistingEdenAccount(){
  if(!state.user||!state.db)return;
  const button=$("identity-recheck");if(button)button.disabled=true;
@@ -377,6 +398,7 @@ async function reservePairedIdentity(edenName,gamerName){
  if(!state.pairedRegistrationReady)
   throw new Error("Paired registration is not yet enabled. Your email account remains saved.");
  const eden=String(edenName||"").trim(),gamer=String(gamerName||"").trim().toLowerCase();
+ if(!newHandleAllowed(gamer))throw new Error("New PwnZ Gamertags require at least seven letters, up to 24 characters.");
  if(eden.length<3||eden.length>32||!edenNamePattern.test(eden)||!handlePattern.test(gamer))
   throw new Error("Both names are required: Eden RealID must be 3–32 allowed characters and PwnZ Gamertag must be 3–24 lowercase letters, numbers or underscores.");
  const token=await state.user.getIdToken(true);
@@ -415,6 +437,7 @@ $("login-form").addEventListener("submit",async e=>{e.preventDefault();if(!state
    if(!creating&&!confirmExistingEden)throw new Error("Enter your existing Eden RealID.");
    if(creating&&!state.pairedRegistrationReady)throw new Error("New ecosystem registration is paused until both names can be reserved together. Existing Eden members can sign in normally.");
    if(creating&&(requestedEdenRealId.length<3||requestedEdenRealId.length>32||!edenNamePattern.test(requestedEdenRealId)))throw new Error("Choose a valid Eden RealID (3–32 characters, letters, numbers, spaces, periods, underscores or hyphens).");
+   if(creating&&!newHandleAllowed(requestedGamerTag))throw new Error("New PwnZ Gamertags require at least seven letters, up to 24 characters.");
    if(creating&&!handlePattern.test(requestedGamerTag))throw new Error("Choose a PwnZ Gamertag (3-24 lowercase letters, numbers or underscores, starting with a letter).");
    if(creating&&!$("no-existing-eden").checked)throw new Error("Already have an Eden RealID? Choose Existing member and sign in. Only create a new account if you have never joined this ecosystem.");
    let credential;
@@ -450,21 +473,22 @@ $("logout").addEventListener("click",()=>state.auth&&signOut(state.auth).catch(e
 async function createPwnzGamertag(rawHandle){
  if(!state.user||!state.db||state.profile||!state.gamertagRegistrationReady||!state.edenActive)
   throw new Error("An activated Eden RealID and approved Gamertag registration gate are required.");
- const uid=state.user.uid,handle=String(rawHandle||"").trim().toLowerCase(),key=handle;
+ const uid=state.user.uid,handle=String(rawHandle||"").trim().toLowerCase();
+ if(!newHandleAllowed(handle))throw new Error("New PwnZ Gamertags require at least seven letters, up to 24 characters.");
  if(!handlePattern.test(handle))throw new Error("Use 3-24 lowercase letters, numbers or underscores, starting with a letter.");
- await runTransaction(state.db,async tx=>{
-  const ref=doc(state.db,"pwnzHandles",key),profile=doc(state.db,"pwnzProfiles",uid);
-  const publicProfile=doc(state.db,"pwnzPublicProfiles",uid);
-  const [taken,already,published]=await Promise.all([tx.get(ref),tx.get(profile),tx.get(publicProfile)]);
-  // Atomic PwnZ profile writes. Firebase Auth and Eden reservation are
-  // independent steps; a failure must resume with the original same UID.
-  if(taken.exists()||already.exists()||published.exists())
-   throw new Error("Gamertag unavailable or PwnZ profile already exists. Use your original Eden account.");
-  tx.set(ref,{uid,handle,createdAt:serverTimestamp()});
-  tx.set(profile,{uid,handle,handleKey:key,role:"member",bio:"",twitch:"",youtube:"",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-  tx.set(publicProfile,{uid,handle,bio:"",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+ // Only the shared server registrar may create these records and consume a slot.
+ const token=await state.user.getIdToken(true);
+ const response=await fetch("/api/eden-realid",{
+  method:"POST",
+  headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+  body:JSON.stringify({action:"reserve-pwnz-gamertag",requestedGamertag:handle})
  });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.ok)throw new Error(result.message||result.error||"Gamertag registration is unavailable. Keep your original account.");
+ if(state.user?.uid!==uid)throw new Error("Session changed. Reopen your original account.");
  await loadProfile();
+ if(state.user?.uid!==uid||state.profile?.handle!==handle||state.profile?.uid!==uid)
+  throw new Error("Reservation confirmation unavailable. Recheck your original account.");
  if(state.backendReady)await refreshBadgeProgress();
  renderSession();
  notice("PwnZ Gamertag linked to your existing Eden RealID.");
