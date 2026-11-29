@@ -93,6 +93,7 @@ function renderSession(){
  $("auth-panel").hidden=signed; // Hide ALL signup/sign-in options once authenticated.
  $("profile-nav").hidden=!signed;
  if(!signed)selectProfileView("account");
+ else if(location.hash==="#feed"||location.hash==="#identity-display-settings"){selectProfileView(profileViewFromHash());history.replaceState(null,"",location.pathname+location.search);}
  $("renewal-signout-help").hidden=signed||!state.renewalSignedOut;
  $("eden-renewal").hidden=!(signed&&state.edenActive&&!state.verifiedEden);
  $("account-choices").hidden=signed;
@@ -206,7 +207,9 @@ function selectProfileView(view){
  document.querySelectorAll("[data-profile-area]").forEach(p=>p.classList.toggle("profile-section-off",p.dataset.profileArea!==view));
 }
 document.querySelectorAll("[data-profile-view]").forEach(b=>b.addEventListener("click",()=>selectProfileView(b.dataset.profileView)));
-selectProfileView(location.hash==="#feed"?"feed":location.hash==="#identity-display-settings"?"settings":"account");
+function profileViewFromHash(){return location.hash==="#feed"?"feed":location.hash==="#identity-display-settings"?"settings":"account";}
+selectProfileView(profileViewFromHash());
+window.addEventListener("hashchange",()=>{if(state.user)selectProfileView(profileViewFromHash());});
 function chooseAuthMode(mode){
  state.authMode=mode;
  if(mode==="eden")state.authAction="signin";
