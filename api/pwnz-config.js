@@ -25,7 +25,9 @@ module.exports = function handler(req, res) {
     Boolean(process.env.PWNZ_SHARED_FIREBASE_PROJECT_ID) &&
     config.projectId === process.env.PWNZ_SHARED_FIREBASE_PROJECT_ID;
   const gamertagRegistrationReady = sharedProjectVerified &&
-    process.env.PWNZ_GAMERTAG_REGISTRATION_ENABLED === 'true';
+    process.env.PWNZ_GAMERTAG_REGISTRATION_ENABLED === 'true' &&
+    process.env.PWNZ_ECOSYSTEM_IDENTITY_ENABLED === 'true' &&
+    process.env.PWNZ_TRUSTED_ALLOCATION_ENABLED === 'true';
   // New PwnZ members must complete shared Eden reservation before Gamertag.
   // Existing Eden members do not need to create any new ecosystem account.
   const edenRegistrarReady = sharedProjectVerified &&

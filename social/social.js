@@ -473,22 +473,22 @@ $("logout").addEventListener("click",()=>state.auth&&signOut(state.auth).catch(e
 async function createPwnzGamertag(rawHandle){
  if(!state.user||!state.db||state.profile||!state.gamertagRegistrationReady||!state.edenActive)
   throw new Error("An activated Eden RealID and approved Gamertag registration gate are required.");
- const uid=state.user.uid,handle=String(rawHandle||"").trim().toLowerCase(),key=handle;
+ const uid=state.user.uid,handle=String(rawHandle||"").trim().toLowerCase();
  if(!newHandleAllowed(handle))throw new Error("New PwnZ Gamertags require at least seven letters, up to 24 characters.");
  if(!handlePattern.test(handle))throw new Error("Use 3-24 lowercase letters, numbers or underscores, starting with a letter.");
- await runTransaction(state.db,async tx=>{
-  const ref=doc(state.db,"pwnzHandles",key),profile=doc(state.db,"pwnzProfiles",uid);
-  const publicProfile=doc(state.db,"pwnzPublicProfiles",uid);
-  const [taken,already,published]=await Promise.all([tx.get(ref),tx.get(profile),tx.get(publicProfile)]);
-  // Atomic PwnZ profile writes. Firebase Auth and Eden reservation are
-  // independent steps; a failure must resume with the original same UID.
-  if(taken.exists()||already.exists()||published.exists())
-   throw new Error("Gamertag unavailable or PwnZ profile already exists. Use your original Eden account.");
-  tx.set(ref,{uid,handle,createdAt:serverTimestamp()});
-  tx.set(profile,{uid,handle,handleKey:key,role:"member",bio:"",twitch:"",youtube:"",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-  tx.set(publicProfile,{uid,handle,bio:"",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+ // Only the shared server registrar may create these records and consume a slot.
+ const token=await state.user.getIdToken(true);
+ const response=await fetch("/api/eden-realid",{
+  method:"POST",
+  headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+  body:JSON.stringify({action:"reserve-pwnz-gamertag",requestedGamertag:handle})
  });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.ok)throw new Error(result.message||result.error||"Gamertag registration is unavailable. Keep your original account.");
+ if(state.user?.uid!==uid)throw new Error("Session changed. Reopen your original account.");
  await loadProfile();
+ if(state.user?.uid!==uid||state.profile?.handle!==handle||state.profile?.uid!==uid)
+  throw new Error("Reservation confirmation unavailable. Recheck your original account.");
  if(state.backendReady)await refreshBadgeProgress();
  renderSession();
  notice("PwnZ Gamertag linked to your existing Eden RealID.");
