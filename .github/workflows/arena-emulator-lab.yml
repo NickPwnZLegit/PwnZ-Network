@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test research/arena-emulator/vm.test.mjs research/arena-emulator/creator-map.test.mjs
+      - run: node --test research/arena-emulator/vm.test.mjs research/arena-emulator/creator-map.test.mjs research/arena-emulator/moderation-boundary.test.mjs
       - run: node --check research/arena-emulator/lab.mjs
 
       - run: node --check research/arena-emulator/workshop/workshop.mjs
