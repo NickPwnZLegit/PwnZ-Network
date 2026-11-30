@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#050d19">
   <meta name="description" content="PwnZ Network is the future gaming and visual creator community within the interconnected Light of Hope ecosystem.">
   <title>PwnZ Network | Play. Create. Connect.</title>
+  <meta property="og:image" content="https://pwnz.live/assets/pwnz-hero-hope.png">
+  <meta property="og:image:alt" content="PwnZ.live cosmic cyberpunk logo rising over a hopeful futuristic world">
+  <meta name="twitter:card" content="summary_large_image">
   <style>
     :root { color-scheme: dark; --base:#050a14; --blue:#43aeff; --green:#61ffaa; --ink:#e8faff; --muted:#a6bfd1; --line:rgba(110,207,255,.18); }
     * { box-sizing: border-box; }
@@ -21,12 +24,13 @@
     a {color:inherit;} a:focus-visible{outline:3px solid var(--green);outline-offset:5px;border-radius:6px;}
     .shell{width:min(1140px,calc(100% - 42px));margin-inline:auto;}
     .nav{display:flex;justify-content:space-between;align-items:center;padding:25px 0;gap:18px;border-bottom:1px solid var(--line);}
-    .brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:900;letter-spacing:.065em;font-size:1.1rem;}
-    .mark{display:grid;place-items:center;width:42px;height:42px;background:linear-gradient(130deg,rgba(43,148,255,.2),rgba(75,255,154,.18));border:1px solid rgba(113,253,209,.48);border-radius:12px;color:var(--green);font-size:1.25rem;box-shadow:0 0 24px rgba(0,183,255,.15);}
+    .brand{display:flex;align-items:center;flex-shrink:0;text-decoration:none;}
+    .brand-wordmark{display:block;width:clamp(110px,12vw,154px);height:auto;filter:drop-shadow(0 0 12px rgba(148,171,255,.32));}
+    .brand:hover .brand-wordmark{filter:drop-shadow(0 0 18px rgba(153,229,255,.55));}
     nav{display:flex;gap:21px;align-items:center;font-size:.93rem;color:var(--muted);}
     nav a{text-decoration:none;}nav a:hover{color:white;}
     .status{font-size:.77rem;letter-spacing:.17em;color:var(--green);text-transform:uppercase;padding:9px 13px;border:1px solid rgba(99,255,174,.32);border-radius:999px;background:rgba(28,132,83,.13);}
-    .hero{min-height:570px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);align-items:center;gap:32px;padding:76px 0 86px;}
+    .hero{min-height:570px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);align-items:center;gap:27px;padding:76px 0 86px;}
     .eyebrow{color:var(--green);text-transform:uppercase;letter-spacing:.22em;font-weight:700;font-size:.76rem;}
     h1{font-size:clamp(3.5rem,9vw,7.3rem);line-height:.96;letter-spacing:-.065em;margin:20px 0 28px;text-shadow:0 0 56px rgba(41,138,255,.16);}
     h1 span{display:block;background:linear-gradient(105deg,#91e5ff 4%,#48b4ff 43%,#75ffb4 95%);color:transparent;background-clip:text;}
@@ -36,13 +40,10 @@
     .button:hover{transform:translateY(-2px);box-shadow:0 12px 38px rgba(0,220,160,.12);}
     .button.primary{background:linear-gradient(110deg,#3390f6,#3ddca1);color:#001525;border:0;}
     .button.secondary{background:rgba(11,33,54,.65);}
-    .emblem-wrap{position:relative;aspect-ratio:1;display:grid;place-items:center;isolation:isolate;}
-    .emblem-wrap::before{content:"";position:absolute;inset:3%;border-radius:50%;background:radial-gradient(circle,rgba(70,242,174,.16),rgba(37,102,255,.14) 38%,transparent 71%);filter:blur(12px);}
-    .ring{position:absolute;width:75%;aspect-ratio:1;border:1px solid rgba(89,204,255,.34);border-radius:50%;box-shadow:0 0 32px rgba(29,152,255,.12),inset 0 0 29px rgba(29,152,255,.08);}
-    .ring.second{width:95%;border-style:dashed;transform:rotate(-17deg);border-color:rgba(97,255,170,.23);}
-    .ring.third{width:55%;border-color:rgba(96,255,178,.4);}
-    .emblem{position:relative;font-weight:1000;font-size:clamp(3.5rem,9vw,6.7rem);letter-spacing:-.12em;padding-right:.12em;color:#c9f8ff;text-shadow:0 0 24px rgba(60,170,255,.7),0 0 74px rgba(40,238,171,.35);}
-    .chip{position:absolute;bottom:12%;font-size:.7rem;letter-spacing:.2em;color:#8fecc8;background:#071725;padding:8px 16px;border:1px solid rgba(97,255,170,.25);border-radius:100px;}
+    .hero-art{position:relative;margin:0;isolation:isolate;min-width:0;}
+    .hero-art::before{content:"";position:absolute;inset:5%;border-radius:40%;background:radial-gradient(ellipse,rgba(129,94,244,.28),rgba(39,183,227,.13) 52%,transparent 76%);filter:blur(30px);z-index:-1;}
+    .hero-art img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:22px;border:1px solid rgba(217,196,255,.45);box-shadow:0 18px 58px rgba(0,6,22,.55),0 0 40px rgba(114,111,245,.2);}
+
     .section{padding:38px 0 75px;border-top:1px solid var(--line);}
     h2{font-size:clamp(1.8rem,4vw,2.7rem);letter-spacing:-.045em;line-height:1.15;margin:8px 0 16px;}
     .subhead{max-width:710px;color:var(--muted);margin-bottom:27px;}
@@ -55,13 +56,14 @@
     .ecosystem a{padding:11px 15px;background:rgba(10,47,69,.64);border:1px solid var(--line);border-radius:999px;font-size:.91rem;text-decoration:none;color:var(--ink)}.ecosystem a:hover{border-color:var(--green);background:rgba(18,80,73,.8)}
     .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:0 0 48px}.door{display:flex;min-height:240px;padding:26px;flex-direction:column;gap:13px;justify-content:space-between;text-decoration:none;border-radius:23px;border:1px solid rgba(125,222,255,.3);background:linear-gradient(150deg,rgba(34,100,146,.44),rgba(10,33,48,.73));box-shadow:inset 0 0 40px rgba(50,133,255,.06);transition:transform .18s}.door:hover,.door:focus-visible{transform:translateY(-4px);border-color:#73ffb9}.door .symbol{font-size:2.5rem}.door strong{font-size:1.65rem;line-height:1.1}.door small{color:var(--muted);font-size:.89rem}.account-strip{border:1px solid rgba(115,255,183,.37);border-radius:18px;padding:24px;margin-bottom:38px;background:rgba(16,75,70,.35);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px}.account-strip p{margin:5px 0;color:var(--muted)}.footnote{font-size:.84rem;color:var(--muted);max-width:760px;}
     footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-top:1px solid var(--line);padding:25px 0 39px;color:var(--muted);font-size:.85rem;}
-    @media (max-width:800px){.doors{grid-template-columns:1fr}.door{min-height:145px}.hero{grid-template-columns:1fr;padding:55px 0 56px;gap:0}.emblem-wrap{max-width:370px;width:100%;margin:auto}.grid{grid-template-columns:1fr}.nav nav{display:none}h1{font-size:clamp(3.5rem,14vw,6rem)}}
+    @media (max-width:800px){.doors{grid-template-columns:1fr}.door{min-height:145px}.hero{grid-template-columns:1fr;padding:55px 0 56px;gap:25px}.hero-art{max-width:680px;width:100%;margin:auto}.grid{grid-template-columns:1fr}.nav nav{display:none}.brand-wordmark{width:clamp(115px,32vw,152px)}h1{font-size:clamp(3.5rem,14vw,6rem)}}
+    @media (max-width:420px){.hero-art img{border-radius:15px}.hero{padding-top:42px;gap:17px}}
     @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}.button{transition:none}}
   </style>
 <link rel="stylesheet" href="/assets/pwnz-nav.css"></head>
 <body>
   <header class="shell nav">
-    <a class="brand" href="#top" aria-label="PwnZ Network home"><span class="mark">P</span><span>PwnZ NETWORK</span></a>
+    <a class="brand" href="#top" aria-label="PwnZ Network home"><img class="brand-wordmark" src="/assets/pwnz-wordmark.png" alt="PwnZ" width="240" height="85" decoding="async"></a>
     <nav aria-label="Primary navigation"><a href="/social/">PwnZ Profiles</a><a href="/messenger/">Messenger of Light</a><a href="/ecosystem/">PwnZ Token</a><a href="/arena/">PwnZ Arena</a><a href="/community/">PwnZ Gaming Feed</a><a href="/live/">Twitch Live</a><a href="/profile/">Sign in / Profile</a><a href="#vision">Our vision</a><a href="#ecosystem">Ecosystem</a><a href="https://light-of-hope.net/" rel="noopener noreferrer">Light of Hope ↗</a><a href="https://edennetwork.live/" rel="noopener noreferrer">EdenNetwork ↗</a><a href="https://hope-labs-research.vercel.app/" rel="noopener noreferrer">Hope Labs ↗</a></nav>
     <a class="button primary" data-pwnz-session-link href="/social/#auth-panel">Sign in / Join PwnZ</a><a class="button secondary" href="/onboarding/">Getting started</a>
   </header>
@@ -77,7 +79,7 @@
           <div class="cta" aria-label="Explore PwnZ"><a class="button secondary" href="/live/">📡 Twitch Live</a><a class="button secondary" href="/messenger/">💬 Messenger of Light</a><a class="button secondary" href="/ecosystem/">🪙 PwnZ Token</a><a class="button secondary" href="/arena/">🎮 Arena</a></div>
         </div>
       </div>
-      <div class="emblem-wrap" aria-hidden="true"><div class="ring"></div><div class="ring second"></div><div class="ring third"></div><div class="emblem">PwnZ</div><span class="chip">FUTURE NETWORK</span></div>
+      <figure class="hero-art"><img src="/assets/pwnz-hero-hope.png" alt="PwnZ.live cosmic cyberpunk emblem glowing above a radiant futuristic city, connecting gaming with the Light of Hope vision" width="1536" height="864" fetchpriority="high" decoding="async"></figure>
     </section>
     <section class="account-strip" aria-label="PwnZ member access"><div><strong>One network. Your own identity.</strong><p>Create your PwnZ gamer name or use your existing Eden account credentials, then build your own profile.</p></div><a class="button primary" href="/profile/#account">Create account / Sign in</a></section>
     <section aria-label="Explore PwnZ" id="network-doors"><p class="eyebrow">Choose your door</p><h2>Enter the PwnZ Network.</h2><p class="subhead">Social starts here. Watch and discover freely; member posting requires an account and community agreement. Hosted games and paid creator subscriptions launch after approval.</p>
