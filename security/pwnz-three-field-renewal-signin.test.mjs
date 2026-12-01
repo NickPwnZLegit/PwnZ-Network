@@ -20,12 +20,12 @@ test("Eden name is checked only after Firebase verifies credentials and owner re
  assert.match(js,/normalizeEdenName\(state\.edenName\)/);
  assert.match(js,/await signOut\(state\.auth\)/);
 });
-test("PwnZ ends expired-agreement session but never treats missing identity as expiration",()=>{
- assert.match(js,/state\.edenAgreementExpired=Boolean\(active&&agreement\?\.accepted===true&&expiry instanceof Date&&expiry\.getTime\(\)<=Date\.now\(\)\)/);
- assert.match(js,/if\(state\.edenAgreementExpired\)\{state\.renewalSignedOut=true;await signOut\(state\.auth\);return;\}/);
- assert.match(html,/id="renewal-signout-help"/);
- assert.match(html,/light-of-hope\.net\/\#\/profile/);
- assert.match(js,/state\.renewalSignedOut=false/);
+test("expired Eden session remains available to renew from PwnZ",()=>{
+ assert.match(js,/syncRenewalPanel/);
+ assert.match(js,/showNetworkAgreement/);
+ assert.match(html,/id="network-agreement-renewal"/);
+ assert.match(js,/state.renewalSignedOut=false/);
+ assert.doesNotMatch(js,/if\(state\.edenAgreementExpired\)\{state\.renewalSignedOut=true;await signOut\(state\.auth\);return;\}/);
 });
 test("posting and creator application authorization remain independently gated",()=>{
  assert.match(js,/\$\("compose"\)\.hidden=!\(signed&&state\.backendReady/);
