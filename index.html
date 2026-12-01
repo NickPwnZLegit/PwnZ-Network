@@ -39,7 +39,13 @@
     nav{display:flex;gap:21px;align-items:center;font-size:.93rem;color:var(--muted);}
     nav a{text-decoration:none;}nav a:hover{color:white;}
     .status{font-size:.77rem;letter-spacing:.17em;color:var(--green);text-transform:uppercase;padding:9px 13px;border:1px solid rgba(99,255,174,.32);border-radius:999px;background:rgba(28,132,83,.13);}
-    .hero{min-height:0;display:block;padding:clamp(235px,54vw,565px) 0 82px;}
+    /* Place account navigation directly below the non-repeating cosmic banner. */
+    .banner-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;width:min(100%,520px);
+      margin:0 auto;padding-top:calc(min(56.25vw,900px) + 40px);}
+    .banner-links .button{min-height:53px;text-align:center;align-items:center;padding:12px 16px;
+      background-color:rgba(8,24,47,.9);backdrop-filter:blur(12px);overflow-wrap:anywhere;}
+    .banner-links .button.primary{background:linear-gradient(110deg,#3390f6,#3ddca1);}
+    .hero{min-height:0;display:block;padding:24px 0 82px;}
     .hero-content{width:min(100%,720px);padding:clamp(22px,4vw,38px);border:1px solid rgba(174,199,255,.43);border-radius:25px;background:linear-gradient(140deg,rgba(5,12,32,.9),rgba(8,26,48,.81));backdrop-filter:blur(15px);box-shadow:0 20px 55px rgba(0,3,16,.48);}
     .eyebrow{color:var(--green);text-transform:uppercase;letter-spacing:.22em;font-weight:700;font-size:.76rem;}
     h1{font-size:clamp(3.5rem,9vw,7.3rem);line-height:.96;letter-spacing:-.065em;margin:20px 0 28px;text-shadow:0 0 56px rgba(41,138,255,.16);}
@@ -62,25 +68,27 @@
     .ecosystem a{padding:11px 15px;background:rgba(10,47,69,.64);border:1px solid var(--line);border-radius:999px;font-size:.91rem;text-decoration:none;color:var(--ink)}.ecosystem a:hover{border-color:var(--green);background:rgba(18,80,73,.8)}
     .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:0 0 48px}.door{display:flex;min-height:240px;padding:26px;flex-direction:column;gap:13px;justify-content:space-between;text-decoration:none;border-radius:23px;border:1px solid rgba(125,222,255,.3);background:linear-gradient(150deg,rgba(34,100,146,.44),rgba(10,33,48,.73));box-shadow:inset 0 0 40px rgba(50,133,255,.06);transition:transform .18s}.door:hover,.door:focus-visible{transform:translateY(-4px);border-color:#73ffb9}.door .symbol{font-size:2.5rem}.door strong{font-size:1.65rem;line-height:1.1}.door small{color:var(--muted);font-size:.89rem}.account-strip{border:1px solid rgba(115,255,183,.37);border-radius:18px;padding:24px;margin-bottom:38px;background:rgba(16,75,70,.35);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px}.account-strip p{margin:5px 0;color:var(--muted)}.footnote{font-size:.84rem;color:var(--muted);max-width:760px;}
     footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-top:1px solid var(--line);padding:25px 0 39px;color:var(--muted);font-size:.85rem;}
-    @media (max-width:800px){.doors{grid-template-columns:1fr}.door{min-height:145px}.hero{padding:clamp(230px,61vw,450px) 0 52px}.hero-content{width:100%}.grid{grid-template-columns:1fr}.nav nav{display:none}.brand-wordmark{width:clamp(115px,32vw,152px)}h1{font-size:clamp(3.5rem,14vw,6rem)}}
-    @media (max-width:420px){.hero{padding-top:clamp(228px,65vw,270px)}.hero-content{padding:23px 18px;border-radius:19px}.shell{width:min(1140px,calc(100% - 28px))}}
+    @media (max-width:800px){body::before{background-position:center top}.nav{display:none}.banner-links{padding-top:calc(min(56.25vw,900px) + 18px)}.doors{grid-template-columns:1fr}.door{min-height:145px}.hero{padding:22px 0 52px}.hero-content{width:100%}.grid{grid-template-columns:1fr}h1{font-size:clamp(3.5rem,14vw,6rem)}}
+    @media (max-width:420px){.banner-links{gap:10px}.banner-links .button{font-size:.85rem;padding:11px 9px;min-height:55px}.hero-content{padding:23px 18px;border-radius:19px}.shell{width:min(1140px,calc(100% - 28px))}}
     @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}.button{transition:none}}
   </style>
 <link rel="stylesheet" href="/assets/pwnz-nav.css"></head>
 <body>
   <header class="shell nav">
-    <a class="brand" href="#top" aria-label="PwnZ Network home"><img class="brand-wordmark" src="/assets/pwnz-wordmark.png" alt="PwnZ" width="240" height="85" decoding="async"></a>
     <nav aria-label="Primary navigation"><a href="/social/">PwnZ Profiles</a><a href="/messenger/">Messenger of Light</a><a href="/ecosystem/">PwnZ Token</a><a href="/arena/">PwnZ Arena</a><a href="/community/">PwnZ Gaming Feed</a><a href="/live/">Twitch Live</a><a href="/profile/">Sign in / Profile</a><a href="#vision">Our vision</a><a href="#ecosystem">Ecosystem</a><a href="https://light-of-hope.net/" rel="noopener noreferrer">Light of Hope ↗</a><a href="https://edennetwork.live/" rel="noopener noreferrer">EdenNetwork ↗</a><a href="https://hope-labs-research.vercel.app/" rel="noopener noreferrer">Hope Labs ↗</a></nav>
-    <a class="button primary" data-pwnz-session-link href="/social/#auth-panel">Sign in / Join PwnZ</a><a class="button secondary" href="/onboarding/">Getting started</a>
   </header>
   <main id="top" class="shell">
+    <div class="banner-links" aria-label="PwnZ account and onboarding">
+      <a class="button primary" data-pwnz-session-link href="/social/#auth-panel">Sign in / Join PwnZ</a>
+      <a class="button secondary" href="/onboarding/">Getting Started</a>
+    </div>
     <section class="hero" aria-labelledby="headline">
       <div class="hero-content">
         <p class="eyebrow">Gaming × creators × community</p>
         <h1 id="headline">PLAY.<br><span>CREATE.</span><br>CONNECT.</h1>
         <p class="lede">PwnZ Network is the future home for gamers and visual creators inside the interconnected <strong>Light of Hope ecosystem</strong>. A place for creativity, collaboration and community to level up together.</p>
         <div class="cta">
-          <a class="button primary" data-pwnz-session-link href="/social/#auth-panel">Join PwnZ / Sign in →</a><a class="button secondary" href="#vision">Explore the vision</a>
+          <a class="button secondary" href="#vision">Explore the vision</a>
           <a class="button secondary" href="https://light-of-hope.net/" rel="noopener noreferrer">Discover Light of Hope ↗</a>
           <div class="cta" aria-label="Explore PwnZ"><a class="button secondary" href="/live/">📡 Twitch Live</a><a class="button secondary" href="/messenger/">💬 Messenger of Light</a><a class="button secondary" href="/ecosystem/">🪙 PwnZ Token</a><a class="button secondary" href="/arena/">🎮 Arena</a></div>
         </div>
