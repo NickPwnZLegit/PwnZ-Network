@@ -6,6 +6,8 @@ import {validateClipMetadata,validateClipDuration,CLIP_DURATION_SECONDS} from ".
 import { getFirestore, doc, collection, getDoc, getDocs, runTransaction, addDoc, setDoc, deleteDoc, serverTimestamp, query, where, orderBy, limit, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
+let firebaseStartup=null;
+let firebaseStartupError=null;
 const escapeHTML = str => String(str ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const EDEN_AGREEMENT_VERSIONS=new Set(['v16-2026.08.27.1','ecosystem-2026.11.18.1']);
 const handlePattern = /^[a-z][a-z0-9_]{2,23}$/; // Legacy display and lookup remain valid.
@@ -40,6 +42,7 @@ function getVideoId(url){try{const u=new URL(url), h=u.hostname.toLowerCase().re
 function twitchName(raw){const v=String(raw||"").trim().replace(/^@/,"");return /^[A-Za-z0-9_]{3,25}$/.test(v)?v:"";}
 async function init(){
  try{
+  loginStatus("Connecting to secure Firebase email authentication…","pending");
   const response=await fetch("/api/pwnz-config",{cache:"no-store"});
   if(!response.ok)throw new Error("Configuration endpoint unavailable");
   const info=await response.json();
@@ -49,11 +52,24 @@ async function init(){
   state.gamertagRegistrationReady=Boolean(info.gamertagRegistrationReady);
   state.edenRegistrarReady=Boolean(info.edenRegistrarReady);
   state.pairedRegistrationReady=Boolean(info.pairedRegistrationReady);
-  chooseAuthMode(state.authMode);
+  // Initialize Authentication before configuring any optional social UI.
+  // A non-critical profile-mode error must never prevent email/password sign-in.
   const app=initializeApp(info.config);
-  state.auth=getAuth(app);state.db=getFirestore(app);
+  state.auth=getAuth(app);
+  loginStatus("Firebase email sign-in is ready. Use your existing Eden account credentials.","success");
+  try{state.db=getFirestore(app);}catch(error){
+    state.db=null;
+    notice("Social data connection is unavailable. Email authentication remains available.");
+  }
+  try{chooseAuthMode(state.authMode);}catch(error){
+    loginStatus("Firebase sign-in is ready; profile options could not load. Reload if this continues.","success");
+  }
   // Keep the session on this device until logout or shared agreement expiry.
-  await setPersistence(state.auth,browserLocalPersistence);
+  try{await setPersistence(state.auth,browserLocalPersistence);}
+  catch(error){
+    // Some Android in-app browsers block persistent storage. Auth remains usable.
+    notice("Persistent sign-in is unavailable in this browser; session-only authentication may apply.");
+  }
   // Wait for Firebase to resolve the remembered session before rendering auth.
   onAuthStateChanged(state.auth,async user=>{
    if(user)$("auth-panel").hidden=true;
@@ -72,6 +88,9 @@ async function init(){
    renderSession(); if(state.backendReady)watchPosts();
    if(!user&&state.renewalSignedOut){notice("Agreement expired. Renew it on Light of Hope, then re-sign in with Eden RealID, email and password.");return;}
    if(!state.backendReady)notice(user?(state.gamertagRegistrationReady?"Signed in. Eden-linked Gamertag enrollment is available; posting and social features remain paused.":"Signed in. Gamertag registration and posting remain paused until their separate security gates are approved."):"Email sign-in is available. New member signup and PwnZ social features require their own release gates.");
+  },error=>{
+    loginStatus("Firebase could not restore your sign-in session: "+explainAuthError(error),"error");
+    notice("Firebase sign-in session unavailable.");
   });
   // Long-lived browser sessions must enforce agreement expiry even without reload.
   window.setInterval(()=>{
@@ -84,8 +103,9 @@ async function init(){
    }
   },30000);
  }catch(e){
-   loginStatus("Sign-in service could not start: "+explainAuthError(e),"error");
-   notice("Social connectivity unavailable. "+explainAuthError(e));
+   firebaseStartupError=explainAuthError(e);
+   loginStatus("Sign-in service could not start: "+firebaseStartupError,"error");
+   notice("Social connectivity unavailable. "+firebaseStartupError);
  }
 }
 async function loadAgreement(){
@@ -445,7 +465,13 @@ $("resume-paired-submit").addEventListener("click",async()=>{
 $("login-form").addEventListener("invalid",()=>loginStatus("Please complete the highlighted field before signing in.","error"),true);
 $("login-form").addEventListener("submit",async e=>{
  e.preventDefault();
- if(!state.auth){loginStatus("Firebase email sign-in has not initialized. Reload the page and try again.","error");return;}
+ if(!state.auth&&firebaseStartup)await firebaseStartup;
+ if(!state.auth){
+   loginStatus(firebaseStartupError
+     ?"Firebase sign-in could not start: "+firebaseStartupError
+     :"Firebase sign-in is still loading. Reload this page if it persists.","error");
+   return;
+ }
  loginStatus("Verifying your email and password securely…","pending");
  const email=$("email").value.trim(),pass=$("password").value;
  const creating=state.authMode==="pwnz"&&state.authAction==="register";
@@ -608,4 +634,4 @@ $("role-application").addEventListener("submit",async e=>{
  finally{submit.disabled=false;}
 });
 
-init();
+firebaseStartup=init();
