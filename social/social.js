@@ -14,6 +14,19 @@ const edenNamePattern = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]*[A-Za-z0-9])?$/;
 const normalizeEdenName = name => String(name||"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
 const state = {auth:null,db:null,user:null,profile:null,unsubscribe:null,posts:[],following:new Set(),verifiedEden:false,postCount:0,youtubeCount:0,authMode:"register",badgeStatsReady:false,agreementCurrent:false,edenActive:false,edenAgreementExpired:false,edenAgreementExpiryMs:0,renewalSignedOut:false,authAction:"signin",backendReady:false,applicationsReady:false,gamertagRegistrationReady:false,edenRegistrarReady:false,pairedRegistrationReady:false,edenLookup:"unchecked",edenName:"",displayIdentity:"eden"};
 function notice(message){ $("notice").textContent=message; }
+function loginStatus(message,kind="info"){
+ const field=$("login-feedback");
+ if(field){field.textContent=message;field.dataset.kind=kind;}
+}
+function explainAuthError(error){
+ const code=String(error?.code||"");
+ if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "This email and password were not accepted. Use your existing Light of Hope credentials, or reset your password on Light of Hope. No new Eden account is needed.";
+ if(code==="auth/unauthorized-domain")return "Firebase has not authorized this website domain. An administrator must add pwnz.live to Authentication authorized domains.";
+ if(code==="auth/network-request-failed")return "The connection to Firebase failed. Check your connection and try again.";
+ if(code==="auth/too-many-requests")return "Too many sign-in attempts. Try again later or use the existing password recovery flow.";
+ if(code==="auth/operation-not-allowed")return "Firebase email/password sign-in is disabled for this project.";
+ return error?.message||"Sign-in could not be completed.";
+}
 // Client display setting only, per Firebase UID on this device. No auth impact.
 function preferenceKey(uid){return "pwnz-display-choice-v1:"+uid;}
 function readChoice(uid){try{return localStorage.getItem(preferenceKey(uid))==="pwnz"?"pwnz":"eden";}catch{return "eden";}}
@@ -30,7 +43,7 @@ async function init(){
   const response=await fetch("/api/pwnz-config",{cache:"no-store"});
   if(!response.ok)throw new Error("Configuration endpoint unavailable");
   const info=await response.json();
-  if(!info.configured||!info.config){$("auth-panel").hidden=false; notice("Firebase authentication configuration is missing."); return;}
+  if(!info.configured||!info.config){$("auth-panel").hidden=false; loginStatus("Firebase authentication is not configured. Please try again after the website configuration is restored.","error"); notice("Firebase authentication configuration is missing."); return;}
   state.backendReady=Boolean(info.ready);
   state.applicationsReady=Boolean(info.applicationsReady);
   state.gamertagRegistrationReady=Boolean(info.gamertagRegistrationReady);
@@ -70,7 +83,10 @@ async function init(){
     signOut(state.auth).catch(()=>notice("Your agreement expired. Protected actions remain locked until renewal."));
    }
   },30000);
- }catch(e){notice("Social connectivity unavailable. "+e.message);}
+ }catch(e){
+   loginStatus("Sign-in service could not start: "+explainAuthError(e),"error");
+   notice("Social connectivity unavailable. "+explainAuthError(e));
+ }
 }
 async function loadAgreement(){
   // Only the shared Hope Network agreement grants PwnZ participation.
@@ -426,7 +442,11 @@ $("resume-paired-submit").addEventListener("click",async()=>{
  }catch(error){notice(error.message);}
  finally{button.disabled=false;}
 });
-$("login-form").addEventListener("submit",async e=>{e.preventDefault();if(!state.auth)return;
+$("login-form").addEventListener("invalid",()=>loginStatus("Please complete the highlighted field before signing in.","error"),true);
+$("login-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!state.auth){loginStatus("Firebase email sign-in has not initialized. Reload the page and try again.","error");return;}
+ loginStatus("Verifying your email and password securely…","pending");
  const email=$("email").value.trim(),pass=$("password").value;
  const creating=state.authMode==="pwnz"&&state.authAction==="register";
  const requestedEdenRealId=creating?$("eden-realid").value.trim():"";
@@ -443,6 +463,7 @@ $("login-form").addEventListener("submit",async e=>{e.preventDefault();if(!state
    let credential;
    if(creating)credential=await createUserWithEmailAndPassword(state.auth,email,pass);
    else credential=await signInWithEmailAndPassword(state.auth,email,pass);
+   loginStatus("Email authentication successful. Checking the existing Eden RealID and community agreement…","pending");
    if(creating){
      // Firebase Auth creates the UID, but neither identity name is finalized
      // until the single trusted Firestore transaction confirms BOTH.
@@ -465,9 +486,13 @@ $("login-form").addEventListener("submit",async e=>{e.preventDefault();if(!state
      notice(state.edenActive?"Eden account verified. Create your PwnZ gamer name if this is your first visit.":"Signed in. Finish Eden RealID setup before creating a PwnZ profile.");
    }
    $("password").value="";
+   loginStatus("Sign-in successful. Your existing account is recognized.","success");
    renderSession();
- }catch(error){notice(error.message);}
- finally{$("auth-submit").disabled=state.authAction==="register"&&!state.pairedRegistrationReady;}
+ }catch(error){
+   const message=explainAuthError(error);
+   loginStatus(message,"error");
+   notice(message);
+ }finally{$("auth-submit").disabled=state.authAction==="register"&&!state.pairedRegistrationReady;}
 });
 $("logout").addEventListener("click",()=>state.auth&&signOut(state.auth).catch(e=>notice(e.message)));
 async function createPwnzGamertag(rawHandle){
