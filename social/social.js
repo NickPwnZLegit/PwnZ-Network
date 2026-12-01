@@ -1,3 +1,4 @@
+import {showNetworkAgreement} from "../agreement/renewal.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import { evaluatePwnzBadges } from "./badges.js";
@@ -8,6 +9,25 @@ import { getFirestore, doc, collection, getDoc, getDocs, runTransaction, addDoc,
 const $ = id => document.getElementById(id);
 let firebaseStartup=null;
 let firebaseStartupError=null;
+let agreementPanelUid=null;
+let agreementPanelCleanup=null;
+function syncRenewalPanel(){
+ const host=$("network-agreement-renewal");
+ if(!host)return;
+ const required=Boolean(state.user&&state.db&&state.edenActive&&!state.verifiedEden);
+ if(!required){if(agreementPanelCleanup)agreementPanelCleanup();agreementPanelCleanup=null;agreementPanelUid=null;return;}
+ if(agreementPanelUid===state.user.uid)return;
+ if(agreementPanelCleanup)agreementPanelCleanup();
+ agreementPanelUid=state.user.uid;
+ agreementPanelCleanup=showNetworkAgreement({container:host,db:state.db,user:state.user,onAccepted:async()=>{
+   if(!state.user||state.user.uid!==agreementPanelUid)return;
+   await checkEdenStatus();
+   state.agreementCurrent=state.edenActive&&state.verifiedEden;
+   renderSession();
+   if(state.agreementCurrent)notice("Shared 30-day agreement renewed on PwnZ. It is now recognized across the Light of Hope network.");
+   else notice("Receipt saved. Recheck your existing Eden account and membership activation.");
+ }});
+}
 const escapeHTML = str => String(str ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const EDEN_AGREEMENT_VERSIONS=new Set(['v16-2026.08.27.1','ecosystem-2026.11.18.1']);
 const handlePattern = /^[a-z][a-z0-9_]{2,23}$/; // Legacy display and lookup remain valid.
@@ -80,13 +100,17 @@ async function init(){
      // Read only the signed-in user's own Eden and gamer profile even while
      // PwnZ posting/registration remains gated at the backend.
      await Promise.all([loadProfile(),checkEdenStatus(),...(state.backendReady?[loadFollowing()]:[])]);
-     if(state.edenAgreementExpired){state.renewalSignedOut=true;await signOut(state.auth);return;}
+     // Expired rules pause protected actions but never destroy the login session.
+     // Remaining authenticated lets the member renew on this same website.
      state.renewalSignedOut=false;
      if(state.backendReady){await loadAgreement();await refreshBadgeProgress();}
    }
    state.agreementCurrent=state.edenActive?state.verifiedEden:state.agreementCurrent;
    renderSession(); if(state.backendReady)watchPosts();
-   if(!user&&state.renewalSignedOut){notice("Agreement expired. Renew it on Light of Hope, then re-sign in with Eden RealID, email and password.");return;}
+   if(user&&state.edenActive&&!state.verifiedEden){
+     notice("Your shared 30-day community agreement needs renewal. Review and accept it here to restore participation on all networks.");
+     return;
+   }
    if(!state.backendReady)notice(user?(state.gamertagRegistrationReady?"Signed in. Eden-linked Gamertag enrollment is available; posting and social features remain paused.":"Signed in. Gamertag registration and posting remain paused until their separate security gates are approved."):"Email sign-in is available. New member signup and PwnZ social features require their own release gates.");
   },error=>{
     loginStatus("Firebase could not restore your sign-in session: "+explainAuthError(error),"error");
@@ -95,11 +119,11 @@ async function init(){
   // Long-lived browser sessions must enforce agreement expiry even without reload.
   window.setInterval(()=>{
    if(!state.user||!state.edenActive||!state.edenAgreementExpiryMs)return;
-   if(Date.now()>=state.edenAgreementExpiryMs&&!state.renewalSignedOut){
+   if(Date.now()>=state.edenAgreementExpiryMs&&!state.edenAgreementExpired){
     state.agreementCurrent=false;state.verifiedEden=false;state.edenAgreementExpired=true;
-    state.renewalSignedOut=true;
+    // Do not sign out. Restrict actions until the renewed receipt is verified.
     renderSession();
-    signOut(state.auth).catch(()=>notice("Your agreement expired. Protected actions remain locked until renewal."));
+    notice("The agreement expired. Renew it in the panel on this page to restore community access.");
    }
   },30000);
  }catch(e){
@@ -132,6 +156,7 @@ function renderSession(){
  else if(location.hash==="#feed"||location.hash==="#identity-display-settings"){selectProfileView(profileViewFromHash());history.replaceState(null,"",location.pathname+location.search);}
  $("renewal-signout-help").hidden=signed||!state.renewalSignedOut;
  $("eden-renewal").hidden=!(signed&&state.edenActive&&!state.verifiedEden);
+ syncRenewalPanel();
  $("account-choices").hidden=signed;
  $("auth-help").hidden=signed;
  $("login-form").hidden=signed;$("signed-in").hidden=!signed;$("profile-form").hidden=!(signed&&state.backendReady&&state.agreementCurrent);
@@ -500,9 +525,8 @@ $("login-form").addEventListener("submit",async e=>{
      state.user=credential.user;
      await checkEdenStatus();
      if(state.edenAgreementExpired){
-       state.renewalSignedOut=true;
-       await signOut(state.auth);
-       throw new Error("Your agreement expired. Renew it on Light of Hope, then sign in again using Eden RealID, email, and password.");
+       // Successful Firebase sign-in must remain active so renewal is possible.
+       notice("Email sign-in successful. Renew the shared agreement below to restore protected participation.");
      }
      if(state.edenActive&&normalizeEdenName(confirmExistingEden)!==normalizeEdenName(state.edenName)){
        await signOut(state.auth);
@@ -512,7 +536,9 @@ $("login-form").addEventListener("submit",async e=>{
      notice(state.edenActive?"Eden account verified. Create your PwnZ gamer name if this is your first visit.":"Signed in. Finish Eden RealID setup before creating a PwnZ profile.");
    }
    $("password").value="";
-   loginStatus("Sign-in successful. Your existing account is recognized.","success");
+   loginStatus(state.edenAgreementExpired
+     ?"Email sign-in successful. Your agreement needs renewal. Review it below without signing out."
+     :"Sign-in successful. Your existing account is recognized.","success");
    renderSession();
  }catch(error){
    const message=explainAuthError(error);
