@@ -1,0 +1,15 @@
+import {ArenaVM,WIDTH,HEIGHT} from "../vm.mjs";import {defaultMap,validateMap,compileMap,COLS,ROWS} from "../creator-map.mjs";
+const $=s=>document.querySelector(s),grid=$("#grid"),brush=$("#brush"),json=$("#json"),msg=$("#message"),score=$("#score"),ctx=$("#screen").getContext("2d");
+let map=defaultMap(),vm=null,running=false,frame=0,last=0,acc=0;
+function stop(text){running=false;cancelAnimationFrame(frame);vm?.clearKeys();last=0;acc=0;score.textContent=text;}
+function render(){const cells=map.rows.join("");grid.replaceChildren();for(let i=0;i<cells.length;i++){const tile=cells[i],b=document.createElement("button");b.type="button";b.dataset.tile=tile;b.textContent=tile==="."||tile==="#"?"":tile;b.setAttribute("aria-label", "Row "+(Math.floor(i/COLS)+1)+" column "+(i%COLS+1)+" "+({".":"floor","#":"wall",S:"start",G:"goal"}[tile]));b.addEventListener("click",()=>{stop("Map changed");const a=map.rows.join("").split(""),v=brush.value;if(v==="S"||v==="G"){const old=a.indexOf(v);if(old>=0)a[old]=".";}a[i]=v;map={version:1,rows:Array.from({length:ROWS},(_,y)=>a.slice(y*COLS,(y+1)*COLS).join(""))};render();grid.children[i]?.focus();});grid.append(b);}json.value=JSON.stringify(map,null,2);}
+function draw(){ctx.fillStyle="#061016";ctx.fillRect(0,0,WIDTH,HEIGHT);if(!vm)return;ctx.fillStyle="#a6ffb7";for(let i=0;i<vm.pixels.length;i++)if(vm.pixels[i])ctx.fillRect(i%WIDTH,Math.floor(i/WIDTH),1,1);}
+function loop(now){if(!running)return;if(!last)last=now;acc+=Math.min(100,now-last);last=now;let ticks=0;while(acc>=1000/60&&ticks<6){vm.tickTimers();vm.run(12);acc-=1000/60;ticks++;if(vm.halted){stop("VM stopped: "+vm.fault);break;}if(vm.v[6]===1){stop("Goal reached!");break;}}draw();if(running)frame=requestAnimationFrame(loop);}
+$("#reset").onclick=()=>{stop("Ready");map=defaultMap();render();msg.textContent="Default map restored";};
+$("#load").onclick=()=>{try{if(json.value.length>2048)throw Error("Map data too large");const next=validateMap(JSON.parse(json.value));stop("Ready");map=next;render();msg.textContent="Map loaded";}catch(e){msg.textContent=e.message;}};
+$("#play").onclick=()=>{stop("Ready");try{vm=new ArenaVM(compileMap(map));running=true;score.textContent="Running";msg.textContent="Valid map. Local VM running.";frame=requestAnimationFrame(loop);}catch(e){msg.textContent=e.message;}};
+$("#stop").onclick=()=>stop("Stopped");
+const keyMap={ArrowUp:2,ArrowLeft:4,ArrowRight:6,ArrowDown:8};
+for(const type of ["keydown","keyup"])window.addEventListener(type,e=>{if(running&&Object.hasOwn(keyMap,e.key)){e.preventDefault();vm.key(keyMap[e.key],type==="keydown");}});
+for(const b of document.querySelectorAll("[data-key]")){const k=Number(b.dataset.key);b.onpointerdown=e=>{if(running){e.preventDefault();b.setPointerCapture(e.pointerId);vm.key(k,true);}};for(const event of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(event,()=>vm?.key(k,false));}
+window.addEventListener("blur",()=>stop("Paused"));document.addEventListener("visibilitychange",()=>{if(document.hidden)stop("Paused");});render();draw();
