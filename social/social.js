@@ -35,9 +35,22 @@ const handlePattern = /^[a-z][a-z0-9_]{2,23}$/; // Legacy display and lookup rem
 const newHandleAllowed = h => handlePattern.test(h) && (h.match(/[a-z]/g)||[]).length>=7;
 const edenNamePattern = /^[A-Za-z0-9](?:[A-Za-z0-9 ._-]*[A-Za-z0-9])?$/;
 const normalizeEdenName = name => String(name||"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
-let feedFilter="latest",feedStatus="loading";
+let feedFilter="latest",feedStatus="loading",feedBusy=false,feedTimer=null,feedEpoch=0;
 const state = {auth:null,db:null,user:null,profile:null,unsubscribe:null,posts:[],following:new Set(),verifiedEden:false,postCount:0,youtubeCount:0,authMode:"register",badgeStatsReady:false,agreementCurrent:false,edenActive:false,edenAgreementExpired:false,edenAgreementExpiryMs:0,renewalSignedOut:false,authAction:"signin",backendReady:false,applicationsReady:false,gamertagRegistrationReady:false,edenRegistrarReady:false,pairedRegistrationReady:false,edenLookup:"unchecked",edenName:"",displayIdentity:"eden"};
 function notice(message){ $("notice").textContent=message; }
+async function socialCall(action,fields={}){
+ const user=state.user;if(!user||!state.backendReady||!state.profile||!state.agreementCurrent)throw Error("Verified Eden membership, Gamertag and current agreement required.");
+ const token=await user.getIdToken();
+ if(state.user?.uid!==user.uid)throw Error("Account changed.");
+ const response=await fetch("/api/pwnz-social",{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action,...fields})});
+ const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw Error(data.error||"Social service temporarily unavailable.");
+ if(state.user?.uid!==user.uid)throw Error("Account changed.");return data;
+}
+async function publicSocial(view,id){
+ const q=new URLSearchParams({view,...(id?{id}:{})});
+ const response=await fetch("/api/pwnz-social?"+q);
+ const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw Error(data.error||"Social service unavailable.");return data;
+}
 function loginStatus(message,kind="info"){
  const field=$("login-feedback");
  if(field){field.textContent=message;field.dataset.kind=kind;}
@@ -70,6 +83,7 @@ async function init(){
   const info=await response.json();
   if(!info.configured||!info.config){$("auth-panel").hidden=false; loginStatus("Firebase authentication is not configured. Please try again after the website configuration is restored.","error"); notice("Firebase authentication configuration is missing."); return;}
   state.backendReady=Boolean(info.ready);
+  if(state.backendReady){try{const social=await publicSocial("status");state.backendReady=social.enabled===true;}catch{state.backendReady=false;}}
   state.applicationsReady=Boolean(info.applicationsReady);
   state.gamertagRegistrationReady=Boolean(info.gamertagRegistrationReady);
   state.edenRegistrarReady=Boolean(info.edenRegistrarReady);
@@ -101,7 +115,7 @@ async function init(){
    if(user){
      // Read only the signed-in user's own Eden and gamer profile even while
      // PwnZ posting/registration remains gated at the backend.
-     await Promise.all([loadProfile(),checkEdenStatus(),...(state.backendReady?[loadFollowing()]:[])]);
+     await Promise.all([loadProfile(),checkEdenStatus()]);
      // Expired rules pause protected actions but never destroy the login session.
      // Remaining authenticated lets the member renew on this same website.
      state.renewalSignedOut=false;
@@ -237,14 +251,9 @@ async function checkEdenStatus(){
   notice("Eden account verification could not be completed. Your PwnZ account was not changed.");}
 }
 async function refreshBadgeProgress(){
- if(!state.profile||!state.db||!state.user)return;
- try{
-  const snaps=await getDocs(query(collection(state.db,"pwnzPosts"),
-     where("authorUid","==",state.user.uid),where("status","==","published"),limit(6)));
-  state.postCount=snaps.size;
-  state.youtubeCount=snaps.docs.filter(d=>typeof d.data().youtubeId==="string").length;
-  state.badgeStatsReady=true;
- }catch(e){state.badgeStatsReady=false;notice("Badge milestones cannot be verified until Firestore indexes and rules are deployed.");}
+ if(!state.profile||!state.user||!state.backendReady||!state.agreementCurrent)return;
+ try{const result=await socialCall("account");state.following=new Set(result.following||[]);state.postCount=result.postCount||0;state.youtubeCount=result.youtubeCount||0;state.badgeStatsReady=true;}
+ catch{state.badgeStatsReady=false;notice("Activity badges and follows could not be verified. Try again later.");}
  renderBadges();
 }
 function renderBadges(){
@@ -270,6 +279,7 @@ function selectProfileView(view){
  if(!["account","settings","creator","badges","feed"].includes(view))view="account";
  profileView=view;
  document.body.dataset.profileView=view;
+ if(view==="feed"&&state.backendReady)void refreshFeed({force:true});
  document.querySelectorAll("[data-profile-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.profileView===view)));
  document.querySelectorAll("[data-profile-area]").forEach(p=>p.classList.toggle("profile-section-off",p.dataset.profileArea!==view));
 }
@@ -345,18 +355,22 @@ $("display-choice").addEventListener("change",()=>{
  renderSession();
  notice(saved?"Display preference saved on this device.":"Display preference updated for this session; local storage was unavailable.");
 });
-async function loadFollowing(){
- if(!state.user)return;
- try{const snap=await getDocs(query(collection(state.db,"pwnzFollows"),where("followerUid","==",state.user.uid),limit(250)));state.following=new Set(snap.docs.map(d=>d.data().followedUid));}
- catch(e){notice("Following list unavailable: "+e.message);}
+async function loadFollowing(){return refreshBadgeProgress();}
+async function refreshFeed({force=false}={}){
+ if(feedBusy||!state.backendReady||(!force&&(profileView!=="feed"||document.hidden)))return;
+ feedBusy=true;const epoch=feedEpoch;
+ try{
+  const data=await publicSocial("feed");if(epoch!==feedEpoch)return;
+  const next=Array.isArray(data.posts)?data.posts:[];
+  const changed=JSON.stringify(next)!==JSON.stringify(state.posts)||feedStatus!=="ready";
+  state.posts=next;feedStatus="ready";if(changed)renderPosts();
+ }catch{if(epoch===feedEpoch){feedStatus="error";renderPosts();notice("Feed temporarily unavailable. Try again later.");}}
+ finally{feedBusy=false;}
 }
 function watchPosts(){
- if(state.unsubscribe){state.unsubscribe();state.unsubscribe=null;}
- if(!state.db)return;
- feedStatus="loading";renderPosts();
- state.unsubscribe=onSnapshot(query(collection(state.db,"pwnzPosts"),where("status","==","published"),orderBy("createdAt","desc"),limit(30)),snapshot=>{
-  state.posts=snapshot.docs.map(d=>({...d.data(),id:d.id}));feedStatus="ready";renderPosts();
- },e=>{feedStatus="error";renderPosts();notice("Feed temporarily unavailable. Please try again later.");});
+ if(feedTimer)clearInterval(feedTimer);feedEpoch++;
+ if(profileView==="feed")void refreshFeed({force:true});
+ feedTimer=setInterval(()=>void refreshFeed(),30000);
 }
 function renderPosts(){
  const host=$("posts");host.replaceChildren();
@@ -376,12 +390,12 @@ function renderPosts(){
   const identity=document.createElement("div");identity.className="pwnz-post-identity";
   const avatar=document.createElement("span");avatar.className="pwnz-post-avatar";avatar.textContent=String(post.authorHandle||"P").slice(0,1).toUpperCase();avatar.setAttribute("aria-hidden","true");
   const meta=document.createElement("div");const handle=document.createElement("strong");handle.textContent="@"+(post.authorHandle||"creator");
-  const time=document.createElement("small");const date=post.createdAt?.toDate?.();time.textContent=date instanceof Date&&!Number.isNaN(date.valueOf())?date.toLocaleDateString():"Gaming community";meta.append(handle,time);identity.append(avatar,meta);top.append(identity);
+  const time=document.createElement("small");const date=post.createdAtIso?new Date(post.createdAtIso):null;time.textContent=date instanceof Date&&!Number.isNaN(date.valueOf())?date.toLocaleDateString():"Gaming community";meta.append(handle,time);identity.append(avatar,meta);top.append(identity);
   const canFollow=state.user&&state.user.uid!==post.authorUid&&state.profile&&state.agreementCurrent;
   if(canFollow){
    const follow=document.createElement("button");follow.type="button";follow.className="mini";
    follow.textContent=state.following.has(post.authorUid)?"Following":"Follow";
-   follow.addEventListener("click",async()=>{follow.disabled=true;try{const id=state.user.uid+"__"+post.authorUid;if(state.following.has(post.authorUid)){await deleteDoc(doc(state.db,"pwnzFollows",id));state.following.delete(post.authorUid);}else{await setDoc(doc(state.db,"pwnzFollows",id),{followerUid:state.user.uid,followedUid:post.authorUid,createdAt:serverTimestamp()});state.following.add(post.authorUid);}renderBadges();renderPosts();}catch(e){notice(e.message);follow.disabled=false;}});
+   follow.addEventListener("click",async()=>{follow.disabled=true;try{const r=await socialCall("follow",{targetUid:post.authorUid,active:!state.following.has(post.authorUid)});if(r.active)state.following.add(post.authorUid);else state.following.delete(post.authorUid);renderBadges();renderPosts();}catch(e){notice(e.message);follow.disabled=false;}});
    top.append(follow);
   }
   const title=document.createElement("h3");title.textContent=post.title||"Creator update";
@@ -424,36 +438,33 @@ function renderPosts(){
   if(state.user&&state.profile&&state.agreementCurrent){
    const heart=document.createElement("button");heart.type="button";heart.className="mini";heart.textContent="♡ Heart";
    heart.setAttribute("aria-label","Toggle heart for this post");
-   const likeRef=doc(state.db,"pwnzHearts",post.id+"__"+state.user.uid);
-   // Resolve the current heart state only on deliberate interaction, avoiding a read for every feed card.
-   heart.addEventListener("click",async()=>{
-    heart.disabled=true;
-    try{const current=await getDoc(likeRef);
-     if(current.exists()){await deleteDoc(likeRef);heart.textContent="♡ Heart";}
-     else{await setDoc(likeRef,{uid:state.user.uid,postId:post.id,createdAt:serverTimestamp()});heart.textContent="♥ Heart";}
-    }catch(error){notice("Heart unavailable: "+error.message);}
-    finally{heart.disabled=false;}
-   });
+   heart.addEventListener("click",async()=>{heart.disabled=true;try{const r=await socialCall("heart",{id:post.id});heart.textContent=r.active?"♥ Hearted":"♡ Heart";heart.setAttribute("aria-pressed",String(r.active));}catch(e){notice(e.message);}finally{heart.disabled=false;}});
    actions.append(heart);
   }
   actions.append(comment);
-  if(state.user?.uid===post.authorUid){const del=document.createElement("button");del.type="button";del.className="mini";del.textContent="Delete";del.addEventListener("click",async()=>{if(!confirm("Delete your post?"))return;try{await deleteDoc(doc(state.db,"pwnzPosts",post.id));await refreshBadgeProgress();notice("Post deleted.");}catch(e){notice(e.message);}});actions.append(del);}
+  if(state.backendReady&&state.agreementCurrent&&state.user?.uid===post.authorUid){const del=document.createElement("button");del.type="button";del.className="mini";del.textContent="Delete";del.addEventListener("click",async()=>{if(!confirm("Delete your post?"))return;try{await socialCall("remove-post",{id:post.id});state.posts=state.posts.filter(x=>x.id!==post.id);renderPosts();await refreshBadgeProgress();notice("Post removed.");}catch(e){notice(e.message);}});actions.append(del);}
+  if(state.user&&state.profile&&state.agreementCurrent&&state.user.uid!==post.authorUid){const report=document.createElement("button");report.className="mini";report.type="button";report.textContent="Report";report.onclick=()=>reportContent("post",post.id,report);actions.append(report);}
   card.append(actions,commentsBox);host.append(card);
  });
+}
+async function reportContent(targetKind,id,button){
+ const reason=window.prompt("Why should this content be reviewed? (10–400 characters)");if(!reason||reason.trim().length<10||reason.length>400)return;
+ button.disabled=true;try{const r=await socialCall("report",{targetKind,id,reason});notice(r.message||"Report sent privately.");}
+ catch(e){notice(e.message);}finally{button.disabled=false;}
 }
 async function loadComments(postId,box){
  box.replaceChildren();
  const list=document.createElement("div");list.className="comment-list";list.textContent="Loading comments…";box.append(list);
  try{
-  const snap=await getDocs(query(collection(state.db,"pwnzComments"),where("postId","==",postId),orderBy("createdAt","asc"),limit(50)));
+  const result=await publicSocial("comments",postId);const comments=result.comments||[];
   list.replaceChildren();
-  if(snap.empty)list.textContent="No comments yet.";
-  snap.forEach(item=>{
-   const c=item.data();const entry=document.createElement("div");entry.className="comment";
+  if(!comments.length)list.textContent="No comments yet.";
+  comments.forEach(c=>{const entry=document.createElement("div");entry.className="comment";
    const name=document.createElement("strong");name.textContent="@"+(c.authorHandle||"member")+": ";
    const text=document.createElement("span");text.textContent=c.body||"";
    entry.append(name,text);
-   if(state.user?.uid===c.authorUid){const del=document.createElement("button");del.className="mini";del.type="button";del.textContent="Remove";del.addEventListener("click",async()=>{try{await deleteDoc(item.ref);await loadComments(postId,box);}catch(e){notice(e.message);}});entry.append(del);}
+   if(state.backendReady&&state.agreementCurrent&&state.user?.uid===c.authorUid){const del=document.createElement("button");del.className="mini";del.type="button";del.textContent="Remove";del.addEventListener("click",async()=>{try{await socialCall("remove-comment",{id:c.id});await loadComments(postId,box);}catch(e){notice(e.message);}});entry.append(del);}
+   if(state.user&&state.profile&&state.agreementCurrent&&state.user.uid!==c.authorUid){const report=document.createElement("button");report.className="mini";report.type="button";report.textContent="Report";report.onclick=()=>reportContent("comment",c.id,report);entry.append(report);}
    list.append(entry);
   });
   if(state.user&&state.profile&&state.agreementCurrent){
@@ -461,7 +472,7 @@ async function loadComments(postId,box){
    const input=document.createElement("input");input.required=true;input.maxLength=500;input.placeholder="Write a comment (max 500)…";input.setAttribute("aria-label","Write a comment");
    const submit=document.createElement("button");submit.className="mini";submit.textContent="Reply";
    form.append(input,submit);
-   form.addEventListener("submit",async e=>{e.preventDefault();const body=input.value.trim();if(!body||!state.user||!state.profile||!state.agreementCurrent)return;submit.disabled=true;try{await addDoc(collection(state.db,"pwnzComments"),{postId,authorUid:state.user.uid,authorHandle:state.profile.handle,body,createdAt:serverTimestamp()});await loadComments(postId,box);}catch(e){notice(e.message);submit.disabled=false;}});
+   form.addEventListener("submit",async e=>{e.preventDefault();const body=input.value.trim();if(!body||!state.user||!state.profile||!state.agreementCurrent)return;submit.disabled=true;try{await socialCall("comment",{id:postId,body});await loadComments(postId,box);}catch(e){notice(e.message);submit.disabled=false;}});
    box.append(form);
   }else{const p=document.createElement("p");p.textContent="Sign in and create your PwnZ profile to comment.";box.append(p);}
  }catch(e){list.textContent="Comments unavailable: "+e.message;}
@@ -626,7 +637,7 @@ $("clip-preview-input").addEventListener("change",()=>{
 });
 window.addEventListener("pagehide",resetClipPreview);
 $("compose").addEventListener("submit",async e=>{
- e.preventDefault();if(!state.profile||!state.user)return;
+ e.preventDefault();if(!state.profile||!state.user||!state.backendReady||!state.agreementCurrent)return;
  const title=$("title").value.trim(),body=$("body").value.trim(),raw=$("video-url").value.trim();
  let youtubeId=null,twitch="",externalMedia="";
  if(raw){
@@ -643,8 +654,8 @@ $("compose").addEventListener("submit",async e=>{
  if(!title&&!finalBody&&!youtubeId&&!twitch){notice("Add text or a supported video link.");return;}
  const submit=$("post-submit");submit.disabled=true;
  try{
-  await addDoc(collection(state.db,"pwnzPosts"),{authorUid:state.user.uid,authorHandle:state.profile.handle,title:title.slice(0,140),body:finalBody,...(youtubeId?{youtubeId}:{}),...(twitch?{twitch}:{}),status:"published",createdAt:serverTimestamp()});
-  $("compose").reset();resetClipPreview();await refreshBadgeProgress();notice("Post published to the PwnZ community.");
+  await socialCall("publish",{title:title.slice(0,140),body:finalBody,...(youtubeId?{youtubeId}:{}),...(twitch?{twitch}:{})});
+  $("compose").reset();resetClipPreview();await refreshBadgeProgress();await refreshFeed({force:true});notice("Post published to the PwnZ community. The feed refreshes shortly.");
  }catch(e){notice("Unable to publish: "+e.message);}finally{submit.disabled=false;}
 });
 $("role-application").addEventListener("submit",async e=>{
