@@ -429,7 +429,9 @@ function renderPosts(){
     play.textContent="■ Collapse & stop";play.setAttribute("aria-expanded","true");
    });
    play.setAttribute("aria-expanded","false");
-   controls.append(play,original);frame.append(brand,controls,status);card.append(frame);
+   controls.append(play,original);
+   if(media.provider==="twitch"){const live=document.createElement("a");live.className="mini";live.href="/live/?channel="+encodeURIComponent(media.twitch);live.textContent="Watch in PwnZ Live";controls.append(live);brand.textContent="Twitch channel";status.textContent="Stream availability depends on the broadcaster. Open PwnZ Live for the full viewer and chat.";} 
+   frame.append(brand,controls,status);card.append(frame);
   }
   const actions=document.createElement("div");actions.className="post-actions";
   const comment=document.createElement("button");comment.type="button";comment.className="mini";comment.textContent="Comments";
