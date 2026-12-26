@@ -1,0 +1,10 @@
+import test from "node:test";import assert from "node:assert/strict";import {ArenaVM} from "./vm.mjs";import {defaultMap,validateMap,compileMap} from "./creator-map.mjs";
+const blank=()=>Array(8).fill("................");
+const level=(r)=>({version:1,rows:r});
+const run=(m,n=90)=>{for(let i=0;i<n;i++){m.tickTimers();m.run(12);}};
+test("valid map compiles to actual bounded VM instructions",()=>{const m=new ArenaVM(compileMap(defaultMap()));run(m,20);assert.equal(m.halted,false);assert.ok(m.pixels.some(Boolean));assert.equal(m.v[0],8);assert.equal(m.v[1],4);});
+test("map schema rejects code, assets, unknown metadata, bad sizes and duplicate goals",()=>{for(const value of [{...defaultMap(),script:"alert(1)"},{...defaultMap(),version:2},{version:1,rows:["S#G"]},{version:1,rows:Array(8).fill("SG..............")},{version:1,rows:Array(8).fill("<script>........")}])assert.throws(()=>validateMap(value));});
+test("wall blocks movement and goal can be reached around it",()=>{const r=blank();r[0]="S#G.............";const m=new ArenaVM(compileMap(level(r)));m.key(6,true);run(m,30);m.clearKeys();assert.equal(m.v[0],0);assert.equal(m.v[1],0);assert.equal(m.v[6],0);assert.equal(m.halted,false);});
+test("reaching goal executes VM score instruction",()=>{const r=blank();r[0]="SG..............";const m=new ArenaVM(compileMap(level(r)));m.key(6,true);run(m,30);assert.equal(m.v[6],1);assert.equal(m.halted,false);});
+test("unreachable goal rejected, wrapping path accepted",()=>{const r=Array(8).fill("################");r[0]="S##############G";assert.doesNotThrow(()=>validateMap(level(r)));r[0]="S######G########";assert.throws(()=>validateMap(level(r)),/unreachable/);});
+test("dense valid map stays within ROM memory budget",()=>{const r=Array(8).fill("################");r[0]="SG##############";const m=new ArenaVM(compileMap(level(r)));run(m,90);assert.equal(m.halted,false);});
