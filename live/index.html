@@ -15,7 +15,7 @@ a{color:inherit}button,input{font:inherit}a:focus-visible,input:focus-visible,bu
 input{background:#071c2d;color:var(--ink);border:1px solid rgba(104,191,245,.4);padding:13px;border-radius:12px;width:100%}.btn{cursor:pointer;background:#14354c;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.92rem;padding:13px 18px;min-height:48px}.btn.primary{background:linear-gradient(105deg,#60adff,#65f9ab);color:#041822;border:0}.btn[disabled]{opacity:.6;cursor:not-allowed}.notice{margin-top:15px;color:#d8edfa;background:#092437;border:1px solid var(--line);padding:13px;border-radius:10px}.video{margin-top:21px;background:#030c16;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:160px}.viewer{width:100%;min-height:370px;display:block;border:0}.chat{width:100%;height:450px;border:0;display:block}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,.62fr);gap:15px}.viewer-box{overflow-x:auto}.viewer,.chat{min-width:400px}.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 footer{padding:24px 0 45px;color:var(--soft);font-size:.88rem;border-top:1px solid var(--line)}[hidden]{display:none!important}
 @media(max-width:800px){.grid{grid-template-columns:1fr}main{padding-top:45px}}
-@media(max-width:430px){.viewer-box iframe{display:none}.mobile-note{display:block!important}.chat{min-width:0}}
+@media(max-width:429px){.viewer-box iframe,.grid>.video:has(.chat){display:none}.mobile-note{display:block!important}.chat{min-width:0}}
 </style>
 <link rel="stylesheet" href="/assets/pwnz-nav.css"></head>
 <body>
@@ -26,9 +26,9 @@ footer{padding:24px 0 45px;color:var(--soft);font-size:.88rem;border-top:1px sol
 <p class="lead muted">Broadcast with your own Twitch account, then share your Twitch channel on PwnZ. Viewers can watch on PwnZ without an Arena subscription. The stream itself remains hosted by Twitch.</p>
 <div class="panel">
 <h2>Watch a Twitch channel</h2>
-<p class="muted">Enter a Twitch channel username or share this page with <code>?channel=channelname</code>. The streamer must actually be live for live video to appear.</p>
+<p class="muted">Enter a Twitch username or channel link, or share this page with <code>?channel=channelname</code>. The streamer must actually be live for live video to appear.</p>
 <form id="stream-form" class="fields">
-<div class="field"><label for="channel">Twitch channel name</label><input id="channel" type="text" placeholder="e.g. twitchdev" autocomplete="off" inputmode="text" minlength="3" maxlength="25" required pattern="[A-Za-z0-9_]{3,25}"></div>
+<div class="field"><label for="channel">Twitch channel or link</label><input id="channel" type="text" placeholder="Username or https://www.twitch.tv/…" autocomplete="off" inputmode="text" maxlength="2048" required></div>
 <button class="btn primary" type="submit">Watch stream</button>
 </form>
 <div class="notice" id="status" role="status" aria-live="polite">No channel selected. Enter a streamer name to start.</div>
@@ -45,26 +45,26 @@ footer{padding:24px 0 45px;color:var(--soft);font-size:.88rem;border-top:1px sol
  <button id="close" class="btn" type="button">Close player</button>
 </div>
 </div>
-<div class="panel"><h2>Streamers get a distinct PwnZ identity</h2><p class="muted">A creator will eventually connect a verified Twitch channel to a PwnZ profile, with a PwnZ username separate from their Light of Hope / Eden RealID. One verified ecosystem account can connect the networks without publicly exposing identity credentials.</p><p class="muted">PwnZ profiles, channel verification, posting, donations and streamer discovery require the upcoming account and moderation backend. This preview only displays Twitch's official embed.</p><div class="links"><a class="btn primary" href="/profile/">Explore PwnZ profiles</a><a class="btn" href="/community/">Creator posts & video hub</a></div></div>
+<div class="panel"><h2>Streamers get a distinct PwnZ identity</h2><p class="muted">Creators can share a Twitch channel in the gaming feed. Verified channel ownership is a future feature. A creator can connect their PwnZ profile, with a PwnZ username separate from their Light of Hope / Eden RealID. One verified ecosystem account can connect the networks without publicly exposing identity credentials.</p><p class="muted">Channel ownership verification, integrated donations and automatic live discovery are not enabled. A Twitch link does not guarantee the channel is currently live.</p><div class="links"><a class="btn primary" href="/profile/">Explore PwnZ profiles</a><a class="btn" href="/social/?view=feed#feed">Gaming feed</a><a class="btn" href="/research/arena-emulator/">Play the free Retro Lab</a></div></div>
 </main><footer class="shell">PwnZ Network · Streams are provided by Twitch and subject to Twitch's policies. Watching is free; gaming and tournaments are planned subscriber features.</footer>
 <script>
 (function(){
 "use strict";
 var input=document.getElementById("channel"), form=document.getElementById("stream-form"), status=document.getElementById("status"), player=document.getElementById("twitch-player"), chat=document.getElementById("twitch-chat"), links=document.getElementById("stream-links"), area=document.getElementById("watch-area"), twitchLink=document.getElementById("twitch-link"), share=document.getElementById("share");
 var selected="";
-function validChannel(value){return /^[A-Za-z0-9_]{3,25}$/.test(value);}
+function channelFrom(value){var raw=String(value||"").trim().replace(/^@/,"");if(/^[A-Za-z0-9_]{3,25}$/.test(raw))return raw.toLowerCase();try{var u=new URL(raw),parts=u.pathname.split("/").filter(Boolean);if(u.protocol==="https:"&&!u.username&&!u.password&&!u.port&&["twitch.tv","www.twitch.tv"].includes(u.hostname)&&parts.length===1&&/^[A-Za-z0-9_]{3,25}$/.test(parts[0]))return parts[0].toLowerCase();}catch{}return "";}
 function show(value){
- var channel=(value||"").trim();
- if(!validChannel(channel)){status.textContent="Enter a valid Twitch username (3–25 letters, numbers or underscores).";return;}
+ var channel=channelFrom(value);
+ if(!channel){status.textContent="Enter a valid Twitch username (3–25 letters, numbers or underscores).";return;}
  if(location.protocol!=="https:" && location.hostname!=="localhost"){status.textContent="Twitch embeds require an HTTPS page.";return;}
  var parent=location.hostname;
  var video=new URL("https://player.twitch.tv/");
  video.searchParams.set("channel",channel);video.searchParams.set("parent",parent);video.searchParams.set("autoplay","false");video.searchParams.set("muted","true");
  var twitchChat=new URL("https://www.twitch.tv/embed/"+encodeURIComponent(channel)+"/chat");
  twitchChat.searchParams.set("parent",parent);
- player.src=video.href;chat.src=twitchChat.href;
+ if(window.innerWidth>=430){player.src=video.href;chat.src=twitchChat.href;}else{player.removeAttribute("src");chat.removeAttribute("src");}
  selected=channel;input.value=channel;twitchLink.href="https://www.twitch.tv/"+encodeURIComponent(channel);
- status.textContent="Displaying Twitch channel "+channel+". The stream plays only if the broadcaster is live. Twitch login may be required for chat.";
+ status.textContent=(window.innerWidth<430?"Open on Twitch to watch ":"Displaying Twitch channel ")+channel+". The stream plays only if the broadcaster is live. Twitch login may be required for chat.";
  area.hidden=false;links.hidden=false;
  var url=new URL(location.href);url.searchParams.set("channel",channel);history.replaceState(null,"",url.pathname+url.search);
 }
