@@ -1,3 +1,4 @@
+import {askHI} from "./hi/ask.mjs";
 import {showNetworkAgreement} from "../agreement/renewal.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
@@ -426,6 +427,14 @@ function renderPosts(){
   }
   actions.append(comment);
   if(state.user?.uid===post.authorUid){const del=document.createElement("button");del.type="button";del.className="mini";del.textContent="Delete";del.addEventListener("click",async()=>{if(!confirm("Delete your post?"))return;try{await deleteDoc(doc(state.db,"pwnzPosts",post.id));await refreshBadgeProgress();notice("Post deleted.");}catch(e){notice(e.message);}});actions.append(del);}
+  if(post.status==="published"){
+   const media=/^[A-Za-z0-9_]{1,25}$/.test(post.twitch||"") ? "https://www.twitch.tv/"+post.twitch :
+     /^[a-zA-Z0-9_-]{11}$/.test(post.youtubeId||"") ? "https://www.youtube.com/watch?v="+post.youtubeId : "";
+   card.append(askHI({key:"pwnz:"+post.authorUid,name:handle.textContent,title:post.title,body:post.body,media},async()=>{
+    const profile=await getDoc(doc(state.db,"pwnzPublicProfiles",post.authorUid));
+    return {bio:profile.data()?.bio};
+   }));
+  }
   card.append(actions,commentsBox);host.append(card);
  });
 }
