@@ -11,14 +11,24 @@ async function index(){
    return [...doc.querySelectorAll("main p,main li,main details summary")].filter(e=>!e.closest("form,[hidden],dialog,template")).map(e=>({label:title,text:e.textContent.trim().replace(/\s+/g," ").slice(0,550),url})).filter(r=>r.text.length>20);
  }));
  const rows=results.flatMap(r=>r.value||[]);
- try{
-  const url="/docs/PWNZ-NETWORK-WHITEPAPER-v0.1.md";
+ // Only public-facing paragraphs from the project documents. Omit internal
+ // runbooks, historic contract addresses and old deployment instructions.
+ const docs=[
+  ["PWNZ-NETWORK-WHITEPAPER-v0.1","Draft whitepaper · proposed features",/^([A-Z]|\*\*)/],
+  ["LIGHTCHAIN-PARTNERSHIP-BRIEF","Draft overview · exploratory",/^(PwnZ.live is building|The Light of Hope project focuses)/],
+  ["LIGHTCHAIN-FIRST-PWNZ-TOKEN-MIGRATION","Token roadmap · proposal",/^- PwnZ gamers/],
+  ["PWNZ_GAMERTAG_EARLY_ACCESS","Gamertag policy · early access",/^Creator decision/],
+  ["PWNZ_SOCIAL_VIDEO_CREATOR_RELEASE_GATES_2026-11-19","Video roadmap · proposed features",/^- (Local gameplay|Video posts support|Members create)/]
+ ];
+ const sources=await Promise.allSettled(docs.map(async ([file,label,allowed])=>{
+  const url="/docs/"+file+".md";
   const r=await fetch(url,{credentials:"omit",redirect:"error"});
   const text=await r.text();
-  if(r.ok&&text.startsWith("# PwnZ.live Network"))for(const p of text.split("\n")){
-   if(p.length>45&&!p.startsWith("#"))rows.push({label:"Draft whitepaper · proposed features",url,text:p.replaceAll("**","").slice(0,600)});
-  }
- }catch{}
+  if(!r.ok||!text.startsWith("# "))return [];
+  return text.split("\n").filter(p=>p.length>45&&allowed.test(p)&&!/(0x[a-fA-F0-9]{40}|@|https?:|\x60)/.test(p))
+    .map(p=>({label,url,text:p.replaceAll("**","").slice(0,650)}));
+ }));
+ rows.push(...sources.flatMap(s=>s.value||[]));
  return rows;
 }
 export function rank(question,rows){
@@ -26,10 +36,11 @@ export function rank(question,rows){
  const words=s=>[...new Set(s.toLowerCase().match(/[a-z0-9]+/g)||[])].filter(w=>w.length>2&&!ignore.has(w)).map(w=>w.replace(/s$/,""));
  const terms=words(question);
  if(!terms.length&&/pwnz/i.test(question))terms.push("gaming","network");
+ if(terms.includes("gamertag"))terms.push("eden");
  return rows.map(row=>{
   const body=words(row.text),title=words(row.label);
   const score=terms.reduce((s,t)=>s+(body.includes(t)?3:0)+(title.includes(t)?1:0),0);
-  return {...row,score:score-(row.label.startsWith("Draft")?1:0)};
+  return {...row,score:score+(score>=3&&!row.url?.startsWith("/docs/")?3:0)-(row.label.startsWith("Draft")?1:0)};
  }).filter(r=>r.score>=2).sort((a,b)=>b.score-a.score).slice(0,4);
 }
 export async function networkAnswers(question){
