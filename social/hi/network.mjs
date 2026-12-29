@@ -1,4 +1,4 @@
-const pages={community:"Gaming feed",social:"Profile and creator applications",onboarding:"Getting started",arena:"Gaming arena",live:"Twitch and livestreams",tokens:"PwnZ token",ecosystem:"Ecosystem",members:"Players",messenger:"Messenger",profile:"Profile"};
+const pages={community:"Video preview",social:"Gaming feed and creator applications","arena-lab":"Orbit Shield and clip preview","research/arena-emulator":"Beacon Run retro emulator","research/arena-emulator/workshop":"Local creator map workshop",onboarding:"Getting started",arena:"Gaming arena",live:"Twitch and livestreams",tokens:"PwnZ token",ecosystem:"Ecosystem",members:"Players",messenger:"Messenger",profile:"Profile"};
 let cache;
 async function index(){
  const results=await Promise.allSettled(Object.entries(pages).map(async ([path,title])=>{
@@ -14,6 +14,7 @@ async function index(){
  // Only public-facing paragraphs from the project documents. Omit internal
  // runbooks, historic contract addresses and old deployment instructions.
  const docs=[
+  ["ECOSYSTEM_RELEASE_HISTORY_2026-11-01_TO_2026-11-11","Historical release notes · November 2026",/^Earlier PwnZ/],
   ["PWNZ-NETWORK-WHITEPAPER-v0.1","Draft whitepaper · proposed features",/^([A-Z]|\*\*)/],
   ["LIGHTCHAIN-PARTNERSHIP-BRIEF","Draft overview · exploratory",/^(PwnZ.live is building|The Light of Hope project focuses)/],
   ["LIGHTCHAIN-FIRST-PWNZ-TOKEN-MIGRATION","Token roadmap · proposal",/^- PwnZ gamers/],
@@ -41,6 +42,9 @@ export function rank(question,rows){
  }
  if(!terms.length&&/pwnz/i.test(question))terms.push("gaming","network");
  if(terms.includes("gamertag"))terms.push("eden");
+ if(terms.includes("livestream"))terms.push("twitch");
+ if(terms.includes("emulator"))terms.push("retro","beacon");
+ if(terms.includes("mp4"))terms.push("clip","preview");
  return rows.map(row=>{
   const body=words(row.text),title=words(row.label);
   const score=terms.reduce((s,t)=>s+(body.includes(t)?3:0)+(title.includes(t)?1:0),0);

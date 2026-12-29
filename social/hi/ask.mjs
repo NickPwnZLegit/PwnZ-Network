@@ -51,7 +51,8 @@ export function askHI(post, loadProfile, reviewed=reviewedSources) {
       try { profile=await loadProfile?.() } catch { failed=true }
       if(id!==request || !panel.isConnected) return
       const local=answer(question,evidence(post,profile||{},reviewed));
-      const matches=post.network||!local.length||/pwnz/i.test(question)?await networkAnswers(question):local;
+      const related=/\b(pwnz|network|gamertag|twitch|livestream|emulator|arena|mp4|eden|creator applications?)\b/i.test(question);
+      const matches=post.network||(related&&(!local.length||/pwnz/i.test(question)))?await networkAnswers(question):local;
       if(id!==request)return
       output.replaceChildren(node('small',failed?'Profile unavailable. Showing post sources only.':'HI:Hope Intelligence · Source excerpts, not a creator reply'))
       if(!matches.length) output.append(node('p','I couldn’t find that in the available sources. Try Gamertag, Twitch or Creator applications.'))

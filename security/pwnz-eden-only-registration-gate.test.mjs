@@ -27,7 +27,9 @@ test("gamertag gate is independent from all social permissions and defaults disa
  assert.match(api,/sharedProjectVerified &&/);
  assert.match(api,/process\.env\.PWNZ_SOCIAL_BACKEND_ENABLED === 'true'/);
  assert.match(script,/state\.gamertagRegistrationReady=Boolean\(info\.gamertagRegistrationReady\)/);
- assert.match(script,/state\.backendReady=Boolean\(info\.ready\)/);
+ assert.match(script,/state\.backendReady=Boolean\(info\.feedReady\)/);
+ assert.match(api,/feedReady: sharedProjectVerified && process\.env\.PWNZ_MANAGED_FEED_ENABLED === "true"/);
+ assert.doesNotMatch(script,/backendReady=Boolean\(info\.gamertagRegistrationReady\)/);
  assert.match(script,/if\(state\.backendReady\)watchPosts\(\)/);
 });
 test("partial onboarding never tells members to create a second Firebase account",()=>{

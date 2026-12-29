@@ -42,6 +42,8 @@ jobs:
         run: node --test security/pwnz-early-access-ui.test.mjs
       - name: Trusted Early Access proxy gates
         run: node --test security/pwnz-trusted-allocation-proxy.test.mjs
+      - name: Gateway, gaming feed, HI, creator maps and local video
+        run: node --test security/hi-network.test.mjs security/pwnz-social-feed-view.test.mjs security/pwnz-trusted-social-gateway.test.mjs server/hi/social.test.mjs research/arena-emulator/*.test.mjs research/hope-labs/media-arena-v2/*.test.mjs
       - name: JavaScript parse and module syntax checks
         run: |
           node --check social/social.js
