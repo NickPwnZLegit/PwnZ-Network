@@ -21,7 +21,7 @@ export function evidence(post, profile={}, reviewed=[], now=Date.now()) {
   for(const field of ['bio','description','tagline','impact']) add('Profile', profile[field])
   add('Post',post.title)
   add('Post',post.body)
-  const links = [...new Set([profile.website,...(Array.isArray(profile.links)?profile.links:[]),post.media]
+  const links = [...new Set([profile.website,...(Array.isArray(profile.socialLinks)?profile.socialLinks:[]),...(Array.isArray(profile.links)?profile.links:[]),post.media]
     .map(x=>safeLink(x?.url||x)).filter(Boolean))]
   for(const url of links) add('Link',url,url)
   // Only use reviewed snapshots still associated with this creator and URL.
@@ -43,6 +43,6 @@ export function answer(question, rows) {
   if(!terms.size) return []
   return rows.filter(row=>{
     const content=words(row.text)
-    return [...terms].every(term=>content.has(term))
+    return [...terms].filter(term=>content.has(term)).length>=Math.ceil(terms.size*0.6)
   }).slice(0,4)
 }

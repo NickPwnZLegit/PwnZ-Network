@@ -430,7 +430,7 @@ function renderPosts(){
   if(post.status==="published"){
    const media=/^[A-Za-z0-9_]{1,25}$/.test(post.twitch||"") ? "https://www.twitch.tv/"+post.twitch :
      /^[a-zA-Z0-9_-]{11}$/.test(post.youtubeId||"") ? "https://www.youtube.com/watch?v="+post.youtubeId : "";
-   card.append(askHI({key:"pwnz:"+post.authorUid,name:handle.textContent,title:post.title,body:post.body,media},async()=>{
+   card.append(askHI({target:{kind:"pwnz",category:"pwnz",id:post.id,creatorId:post.authorUid},token:()=>state.user?.getIdToken(),key:"pwnz:"+post.authorUid,name:handle.textContent,title:post.title,body:post.body,media},async()=>{
     const profile=await getDoc(doc(state.db,"pwnzPublicProfiles",post.authorUid));
     return {bio:profile.data()?.bio};
    }));
