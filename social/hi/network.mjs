@@ -35,6 +35,10 @@ export function rank(question,rows){
  const ignore=new Set("what who where when why how does did can the is are this that for about and with you your pwnz tell please from have into get".split(" "));
  const words=s=>[...new Set(s.toLowerCase().match(/[a-z0-9]+/g)||[])].filter(w=>w.length>2&&!ignore.has(w)).map(w=>w.replace(/s$/,""));
  const terms=words(question);
+ if(/^(what is pwnz|what.s pwnz|about pwnz|tell me about pwnz|pwnz)\b|\b(mission|purpose)\b/i.test(question)){
+  const intro=rows.find(r=>r.text.startsWith("PwnZ.live is a browser-first"));
+  if(intro)return [intro,...rows.filter(r=>r.text.startsWith("PwnZ.live is building"))];
+ }
  if(!terms.length&&/pwnz/i.test(question))terms.push("gaming","network");
  if(terms.includes("gamertag"))terms.push("eden");
  return rows.map(row=>{
