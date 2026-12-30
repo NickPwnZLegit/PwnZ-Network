@@ -35,3 +35,29 @@ body[data-profile-view=feed] #notice{margin:7px 0;font-size:.82rem;padding:9px 1
 #posts .post-actions .mini{background:transparent;border-color:transparent;color:#dbf3f5}
 .pwnz-feed-empty{padding:24px 15px;border:1px dashed #56718b;background:#1c2b3d;border-radius:14px;color:#dbeaf2;text-align:center}
 @media(max-width:600px){.pwnz-feed-hero{padding:15px 12px;align-items:flex-start;flex-direction:column}.pwnz-feed-hero-actions{width:100%}#posts .post{padding:12px}.pwnz-feed-controls button{padding:7px 11px}#feed #compose{padding:12px}}
+
+/* The feed stays readable in bright light while video controls keep a dark backdrop. */
+#posts .post{padding:0 14px 10px;background:#fbfdff;color:#192940;border:1px solid #c1d6e4;border-radius:16px;box-shadow:0 5px 14px #08192a25;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+#posts .post .post-top{padding:10px 14px;margin:0 -14px 10px;background:linear-gradient(108deg,#d2f6eb,#dbebff);border-radius:15px 15px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#102541}
+#posts .post-top[data-style=sky]{background:linear-gradient(110deg,#c2effd,#bdccff)}
+#posts .post-top[data-style=bloom]{background:linear-gradient(110deg,#ffdfeb,#e8d5ff)}
+#posts .post-top[data-style=aurora]{background:linear-gradient(110deg,#a8f4db,#a2e2ff,#e8c6ff)}
+#posts .post-top[data-style=sunrise]{background:linear-gradient(110deg,#ffe89a,#ffc9b0,#fac1e4)}
+#posts .pwnz-post-identity{min-width:120px;flex:1}
+#posts .post .post-top strong,#posts .post>h3{color:#102541;font-size:15px;line-height:1.35}
+#posts .post .post-top small{color:#40536c;font-size:12px;display:block}
+#posts .post .post-realm{color:#15326b;font-weight:700;background:#ffffffb0;padding:4px 9px;border-radius:16px;font-size:12px}
+#posts .post>p,#posts .post>h3{margin:5px 0}
+#posts .post>p,#posts .post .comment-box,#posts .post .hi-ask{color:#20314c;font-size:14px}
+#posts .post .hi-ask a{color:#104e88}
+#posts .post .post-actions{margin:6px 0 0;padding:3px 0 0;border-color:#dae3eb;display:flex;gap:3px;flex-wrap:wrap}
+#posts .post :is(.post-top,.post-actions,.comment-box) .mini{background:#edf4fc;color:#144579;padding:6px 10px;min-height:38px;border:1px solid transparent;font-size:13px}
+#posts .post .post-actions .mini[aria-pressed=true]{background:#ffe2ed;color:#972154}
+#posts .post .comment{background:#ecf2fa;color:#182940;border:0;border-radius:14px;margin:6px 0;padding:8px 12px}
+#posts .post .comment :is(p,strong,small){color:#243859}
+#posts .post .comment-form{display:flex;align-items:center;gap:6px}
+#posts .post .comment-form input{flex:1;min-width:0;background:#fff;color:#152742;border:1px solid #a4b5ca;border-radius:24px;padding:10px 13px;font-size:16px}
+#compose .eden-choice{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px}
+#compose #share-eden{width:19px;height:19px;flex:none}
+#hope-demo:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;color:#d8fff6;padding:10px 12px;border-radius:12px;background:#172d41;font-size:14px}
+#hope-demo small{flex:1 1 220px;color:#c8dfed}
