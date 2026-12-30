@@ -20,4 +20,8 @@ test("HI distinguishes the three public networks and cites live help or proposed
  }
  assert.equal(new Set(ask("What is the ecosystem?").map(r=>new URL(r.url).hostname)).size,3);
  assert.equal(ask("quasars and redshift").length,0);
+ assert.match(ask("How are PwnZ and Eden connected?")[0].text,/Gamertag/);
+ assert.match(ask("What does Eden do?")[0].text,/EdenNetwork/);
+ assert.match(ask("What are the post fees?")[0].text,/0\.001/);
+ assert.match(ask("Ask questions about a creator")[0].text,/Free HI/);
 });
