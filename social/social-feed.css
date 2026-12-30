@@ -1,0 +1,37 @@
+/* Gaming social interface, account panels remain separate. */
+body[data-profile-view=feed]{background:linear-gradient(150deg,#101527,#101e30 60%,#0c2630)}
+body[data-profile-view=feed] main.shell{max-width:790px;padding-top:13px;width:min(100% - 22px,790px)}
+body[data-profile-view=feed] .pwnz-profile-heading,body[data-profile-view=feed] .layout>aside{display:none}
+body[data-profile-view=feed] .profile-nav{display:none!important}
+body[data-profile-view=feed] .layout{margin:0;display:block;max-width:none}
+body[data-profile-view=feed] #notice{margin:7px 0;font-size:.82rem;padding:9px 11px;line-height:1.4}
+.pwnz-feed-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 16px;border:1px solid #4c6482;border-radius:16px;background:linear-gradient(120deg,#292348ec,#143d48e8),url("/assets/pwnz-hero-hope.png") center/cover;color:#f5fffa}
+.pwnz-feed-hero h1{font-size:clamp(1.65rem,5vw,2.6rem);line-height:1.1;margin:0;letter-spacing:-.05em}
+.pwnz-feed-hero p{color:#d0e4ef;font-size:.87rem;margin:7px 0 0}
+.pwnz-feed-hero-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pwnz-feed-hero-actions .btn{margin:0;padding:8px 12px;min-height:42px;font-size:.82rem;white-space:nowrap}
+.pwnz-feed-shortcuts{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:12px 0;padding:2px 0 9px;scrollbar-width:thin;scrollbar-color:#71eacc #1c2c43}
+.pwnz-feed-shortcuts a{flex:none;text-decoration:none;border:1px solid #55748a;border-radius:999px;padding:9px 13px;min-height:42px;background:#1c3046;color:#d6f5ff;font-size:.84rem;font-weight:700}
+#feed #compose{background:#202e43;border:1px solid #51637c;border-radius:14px;padding:16px;margin:8px 0 14px;box-shadow:none}
+#feed #compose h2{font-size:1.15rem;margin:0 0 8px}
+#feed #compose textarea{min-height:72px}
+#feed #compose>p{font-size:.79rem;line-height:1.4}
+#feed .pwnz-feed-controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 13px}
+.pwnz-feed-controls button{border-radius:999px;min-height:42px;border:1px solid #52667d;background:#253248;color:#e1eaf7;padding:8px 15px;font-size:.82rem;font-weight:750}
+.pwnz-feed-controls button[aria-pressed=true]{background:#80f4cb;color:#112c34;border-color:#80f4cb}
+#posts .post{padding:16px;border:1px solid #53647e;border-radius:15px;background:#202a3c;box-shadow:0 5px 20px #0004;margin-bottom:12px}
+#posts .post-top{gap:10px;margin-bottom:11px}
+.pwnz-post-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.pwnz-post-identity>div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.pwnz-post-identity small{font-size:.74rem;color:#c1cde0}
+.pwnz-post-avatar{display:grid;place-items:center;border-radius:50%;width:46px;height:46px;flex:none;background:linear-gradient(145deg,#92b9ff,#64e5c1);color:#102a46;font-size:1.1rem;font-weight:900}
+#posts .post h3{font-size:1.12rem;margin:8px 0 5px;color:#f1f8ff}
+#posts .post p{margin:0 0 10px;line-height:1.5;color:#e2e9f6}
+#posts .pwnz-video-card{padding:11px;background:#142032;border:1px solid #4a647e;border-radius:12px}
+#posts .pwnz-video-card .video{margin:0;max-width:none}
+#posts .pwnz-video-card .pwnz-video-actions{gap:7px}
+#posts .post-actions{border-top:1px solid #48576d;margin:12px 0 0;padding-top:9px;gap:6px}
+#posts .mini{min-height:40px;border-radius:8px;background:#283b51;border-color:#546a80;padding:8px 11px;font-size:.81rem}
+#posts .post-actions .mini{background:transparent;border-color:transparent;color:#dbf3f5}
+.pwnz-feed-empty{padding:24px 15px;border:1px dashed #56718b;background:#1c2b3d;border-radius:14px;color:#dbeaf2;text-align:center}
+@media(max-width:600px){.pwnz-feed-hero{padding:15px 12px;align-items:flex-start;flex-direction:column}.pwnz-feed-hero-actions{width:100%}#posts .post{padding:12px}.pwnz-feed-controls button{padding:7px 11px}#feed #compose{padding:12px}}

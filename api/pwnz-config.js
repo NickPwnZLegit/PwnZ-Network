@@ -43,6 +43,7 @@ module.exports = function handler(req, res) {
   const applicationsReady = sharedProjectVerified &&
     process.env.PWNZ_APPLICATIONS_ENABLED === 'true';
   return res.status(200).json({
+    feedReady: sharedProjectVerified && process.env.PWNZ_MANAGED_FEED_ENABLED === "true",
     ready, configured, enabled, sharedProjectVerified, gamertagRegistrationReady, edenRegistrarReady, pairedRegistrationReady, applicationsReady,
     config: configured ? config : null
   });
