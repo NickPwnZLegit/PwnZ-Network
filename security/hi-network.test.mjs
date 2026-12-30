@@ -12,3 +12,12 @@ test("network overview does not mask PwnZ token questions",()=>{
  assert.equal(rank("What is PwnZ?",rows)[0],rows[0]);
  assert.equal(rank("PwnZ token",rows)[0].url,"/tokens/");
 });
+
+import {ecosystemAnswers as ask} from "../social/hi/ecosystem.mjs";
+test("HI distinguishes the three public networks and cites live help or proposed features",()=>{
+ for(const [q,domain] of [["What is PwnZ?","pwnz.live"],["Where are authors?","www.light-of-hope.net"],["How does Eden voting work?","edennetwork.live"],["How do I use Twitch?","pwnz.live"]]){
+  const result=ask(q)[0];assert.equal(new URL(result.url).hostname,domain);assert.ok(result.text.length>25);
+ }
+ assert.equal(new Set(ask("What is the ecosystem?").map(r=>new URL(r.url).hostname)).size,3);
+ assert.equal(ask("quasars and redshift").length,0);
+});
