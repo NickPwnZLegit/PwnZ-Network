@@ -1,6 +1,7 @@
 import {publicExcerpts} from "./publicExcerpts.mjs";
 const root="https://www.light-of-hope.net/#/",game="https://pwnz.live/";
 const guides=[
+ ["Test HOPE · member demo","Members share one free test balance across Light of Hope and PwnZ. A published social post uses 0.01 test HOPE and a comment uses 0.001. Each 1 HOPE pack refills for free. These simulated units have no cash value and cannot pay for AIVM.",root+"give-hope"],
  ["Give Hope · personal feed","Give Hope shows public personal posts. Guests can read the feed. Sign in with your Eden RealID and current agreement to comment.",root+"give-hope"],
  ["Show Empathy · creator feed","Show Empathy brings together approved creator and Alliance posts. Choose a realm to follow music, authors, poetry or art.",root+"show-empathy"],
  ["Content Creators · directory","Open Content Creators for approved pages. Artists, musicians, writers and poets each have a separate directory. An approval belongs to its own realm.",root+"creators"],
@@ -39,6 +40,7 @@ export function ecosystemAnswers(q){
   const match=[...terms].filter(w=>r.body.has(w)||r.title.has(w));
   if(!match.length)continue;
   let score=match.reduce((s,t)=>s+(r.title.has(t)?5:0)+(r.body.has(t)?3:0),0);
+  if(/test hope|demo hope|hope per (post|comment)/.test(query)&&r.label.startsWith("Test HOPE"))score+=25;
   if(mention.some(domain=>r.url.includes(domain)))score+=6;
   if(r.guide)score+=2;
   if(/give hope/.test(query)&&r.label.startsWith("Give Hope"))score+=10;
