@@ -61,3 +61,9 @@ body[data-profile-view=feed] #notice{margin:7px 0;font-size:.82rem;padding:9px 1
 #compose #share-eden{width:19px;height:19px;flex:none}
 #hope-demo:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;color:#d8fff6;padding:10px 12px;border-radius:12px;background:#172d41;font-size:14px}
 #hope-demo small{flex:1 1 220px;color:#c8dfed}
+
+#notice:empty{display:none}
+#posts .post .hi-ask :is(p,small,strong,summary){color:#1d3551}
+#posts .post .hi-ask input{color:#182b42;background:#fff;border:1px solid #8da9bf;min-width:0}
+#posts .post .hi-ask button{color:white;background:#244567}
+#posts .post .hi-ask a{color:#0e5786;text-decoration:underline}
