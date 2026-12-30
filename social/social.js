@@ -85,6 +85,7 @@ async function init(){
   if(!info.configured||!info.config){$("auth-panel").hidden=false; loginStatus("Firebase authentication is not configured. Please try again after the website configuration is restored.","error"); notice("Firebase authentication configuration is missing."); return;}
   state.backendReady=Boolean(info.feedReady);
   if(state.backendReady){try{const social=await publicSocial("status");state.backendReady=social.enabled===true;}catch{state.backendReady=false;}}
+  if(state.backendReady&&$("notice").textContent==="Connecting to PwnZ Social…")notice("");
   state.applicationsReady=Boolean(info.applicationsReady);
   state.gamertagRegistrationReady=Boolean(info.gamertagRegistrationReady);
   state.edenRegistrarReady=Boolean(info.edenRegistrarReady);
@@ -374,6 +375,7 @@ async function refreshFeed({force=false,latest=false}={}){
   const data=await publicSocial("feed",null,latest);if(epoch!==feedEpoch)return;
   const next=Array.isArray(data.posts)?data.posts:[];
   const changed=JSON.stringify(next)!==JSON.stringify(state.posts)||feedStatus!=="ready";
+  if(feedStatus==="error"&&$("notice").textContent==="Feed temporarily unavailable. Try again later.")notice("");
   state.posts=next;feedStatus="ready";if(changed)renderPosts();
  }catch{if(epoch===feedEpoch){feedStatus="error";renderPosts();notice("Feed temporarily unavailable. Try again later.");}}
  finally{feedBusy=false;if(refreshAfterWrite||feedEpoch!==epoch){const latest=refreshAfterWrite;refreshAfterWrite=false;void refreshFeed({force:true,latest});}}
